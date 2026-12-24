@@ -1,0 +1,15 @@
+SmalltalkCISpec {
+	#loading : [
+		SCIMetacelloLoadSpec {
+			#baseline : 'Tokenizers',
+			#directory : 'src',
+			#load : [ 'Comparison' ],
+			#onConflict : #useIncoming,
+			#onUpgrade : #useIncoming,
+			#platforms : [ #pharo ]
+		}
+	],
+	#testing : {
+		#packages : [ 'Tokenizers-Comparison' ]
+	}
+}
