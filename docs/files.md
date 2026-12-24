@@ -38,16 +38,20 @@ and at the end of a word, and words that are tokens already.
 ## What is refused
 
 A wrong number gives a bad answer of the model and no error, so it is hard to find.
-For this reason the library never leaves out something that it does not know. Each of
-these is a `TokFileError` when you load the file, and its text says where the problem
-is:
+For this reason the library refuses a file that it does not understand. Each of these
+is a `TokFileError` when you load the file, and its text says where the problem is:
 
-- a type, a key or a version that is unknown;
+- a type or a version that is unknown;
+- an unknown key at the top of the file;
 - a value that is missing or of the wrong kind;
 - a vocabulary and merges that do not fit together;
 - a regular expression that the library [cannot read](patterns.md);
 - a dropout. It cuts words at random, which helps to train a model, but gives other
   tokens each time.
+
+An unknown key inside a step, the model, an added token, the truncation or the padding
+is not an error. `tokenizers` 1.0.0 loads such a file and ignores the key, and this
+library does the same.
 
 An error while a text is encoded is a `TokError`: for example, a character that has no
 token when the file names no unknown token.
