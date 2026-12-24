@@ -91,6 +91,18 @@ TokRegexTest >> testKnownExpressions [
 ]
 
 { #category : 'tests' }
+TokRegexTest >> testLastLineEnds [
+	"In Python, \Z comes before all the line ends at the end of the text, and in Oniguruma itself only before the last one."
+
+	self assert: (self matchesOf: '\Z\n' in: 'a' , String lf , String lf) equals: {
+			String lf.
+			String lf }.
+	self assert: (self matchesOf: 'a\Z' in: 'ab' , String lf , 'a' , String lf , String lf) equals: #( 'a' ).
+	self assert: (self matchesOf: 'a\Z' in: 'a' , String lf , 'b') equals: #(  ).
+	self assert: (self matchesOf: '\Za|a\z' in: 'a') equals: #( 'a' )
+]
+
+{ #category : 'tests' }
 TokRegexTest >> testLookaround [
 
 	self assert: (self matchesOf: '\s+(?!\S)' in: 'a   b  ') equals: #( '  ' '  ' ).

@@ -126,6 +126,9 @@ The comparison goes around these:
 - When 0.23.2 cuts an encoding, it forgets from which text a token is.
 - `get_vocab()` of 1.0.0 lists some added tokens under a second spelling, which
   `token_to_id()` does not know.
+- In 0.23.2, `\Z` matches before the last line end of a text only. In 1.0.0 and here it
+  matches before all the line ends at the end. The file `step-splitter-last-lines`
+  compares this with 1.0.0.
 - An expression with a repetition of something that can be empty, such as `(a*|b)+`, can
   match in two ways in 1.0.0, because it has two engines, and the rest of the expression
   decides which one runs. No file of the comparison has such an expression.

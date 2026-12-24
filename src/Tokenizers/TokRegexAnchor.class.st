@@ -45,9 +45,10 @@ TokRegexAnchor class >> textEnd [
 ]
 
 { #category : 'instance creation' }
-TokRegexAnchor class >> textEndOrLastLine [
+TokRegexAnchor class >> textEndOrLastLines [
+	"In the Python library, before all the line ends that the text ends with. Oniguruma itself takes only the last one."
 
-	^ self condition: [ :subject :index | index > subject last or: [ index = subject last and: [ (subject at: index) = 10 ] ] ]
+	^ self condition: [ :subject :index | subject isInLastLineEnds: index ]
 ]
 
 { #category : 'instance creation' }

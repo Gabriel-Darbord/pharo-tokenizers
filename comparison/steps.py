@@ -246,6 +246,8 @@ def new():
         for match in "only_space", "any_unicode":
             step = piece_normalizers.Metaspace("_", prepend, match)
             yield "piece-metaspace-%s-%s" % (prepend, match), with_steps(piece_normalizer=step, pre_tokenizer=pre_tokenizers.Split("_", "merged_with_next"))
+    # 0.23.2 gives other words here: for Oniguruma, \Z is only before the last line end.
+    yield "splitter-last-lines", with_steps(pre_tokenizer=pre_tokenizers.Split(Regex(r"\Z\n|\w\Z"), "isolated"))
     yield "piece-prefix", with_steps(piece_normalizer=piece_normalizers.PrefixSpace())
 
 

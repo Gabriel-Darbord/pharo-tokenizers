@@ -10,7 +10,8 @@ Class {
 		'codes',
 		'first',
 		'last',
-		'attempts'
+		'attempts',
+		'lastLineEnds'
 	],
 	#category : 'Tokenizers-Patterns',
 	#package : 'Tokenizers',
@@ -53,6 +54,16 @@ TokRegexSubject >> countAttempt [
 TokRegexSubject >> first [
 
 	^ first
+]
+
+{ #category : 'testing' }
+TokRegexSubject >> isInLastLineEnds: anIndex [
+	"Whether nothing but line ends stands from here to my end. I look for the first of them once, because a text can end with many."
+
+	lastLineEnds ifNil: [
+			lastLineEnds := last + 1.
+			[ lastLineEnds > first and: [ (codes at: lastLineEnds - 1) = 10 ] ] whileTrue: [ lastLineEnds := lastLineEnds - 1 ] ].
+	^ anIndex >= lastLineEnds
 ]
 
 { #category : 'accessing' }

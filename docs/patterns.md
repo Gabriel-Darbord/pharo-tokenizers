@@ -50,7 +50,8 @@ Everything else, such as `\1`, is a `TokFileError` that names it.
 The meaning is the one of the Python library, and not always the one of Oniguruma
 itself. `tokenizers` 1.0.0 runs the expressions with another engine, and changes some of
 them first. For example, `[[:alpha:]]` holds only the letters of ASCII, and `\w` also
-holds `²` outside of a class, but not inside of one.
+holds `²` outside of a class, but not inside of one. `\Z` matches before all the line
+ends at the end of the text, and not only before the last one.
 
 A few expressions, such as `(a*)*b`, try the same characters in more and more ways on some
 texts, and would run for hours. The engine counts the ways that it tries for one match, and

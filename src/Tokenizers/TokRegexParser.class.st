@@ -259,7 +259,7 @@ TokRegexParser >> parseEscape [
 	stream atEnd ifTrue: [ self fail: 'a \ at the end' ].
 	(stream peekFor: $A) ifTrue: [ ^ TokRegexAnchor textStart ].
 	(stream peekFor: $z) ifTrue: [ ^ TokRegexAnchor textEnd ].
-	(stream peekFor: $Z) ifTrue: [ ^ TokRegexAnchor textEndOrLastLine ].
+	(stream peekFor: $Z) ifTrue: [ ^ TokRegexAnchor textEndOrLastLines ].
 	(stream peekFor: $b) ifTrue: [ ^ self inGroup: (TokRegexAnchor wordBorder: true in: self wordSet) ].
 	(stream peekFor: $B) ifTrue: [ ^ self inGroup: (TokRegexAnchor wordBorder: false in: self wordSet) ].
 	(stream peekFor: $w) ifTrue: [ ^ self nodeOf: self wordSet ].
