@@ -15,9 +15,24 @@ Class {
 { #category : 'instance creation' }
 TokRegexSequence class >> withAll: aCollection [
 
-	^ aCollection size = 1
-		  ifTrue: [ aCollection first ]
-		  ifFalse: [ self new setNodes: aCollection asArray ]
+	| parts |
+	parts := aCollection reject: [ :each | each isEmpty ].
+	^ parts size = 1
+		  ifTrue: [ parts first ]
+		  ifFalse: [ self new setNodes: parts asArray ]
+]
+
+{ #category : 'testing' }
+TokRegexSequence >> endsWithLookAhead [
+	"A sequence at my end is a group of its own, and does not count."
+
+	^ nodes isNotEmpty and: [ nodes last isLook and: [ nodes last endsWithLookAhead ] ]
+]
+
+{ #category : 'testing' }
+TokRegexSequence >> isEmpty [
+
+	^ nodes isEmpty
 ]
 
 { #category : 'matching' }

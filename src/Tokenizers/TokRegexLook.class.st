@@ -21,6 +21,12 @@ TokRegexLook class >> node: aNode ahead: aBoolean negative: anotherBoolean [
 ]
 
 { #category : 'testing' }
+TokRegexLook >> endsWithLookAhead [
+
+	^ isAhead and: [ isNegative not ]
+]
+
+{ #category : 'testing' }
 TokRegexLook >> isLook [
 
 	^ true

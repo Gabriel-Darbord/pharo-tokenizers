@@ -35,7 +35,7 @@ TokRegexAnchor class >> lineStart [
 TokRegexAnchor class >> lineStartBeforeEnd [
 	"In the syntax of Oniguruma no line starts at the end of the text."
 
-	^ self condition: [ :subject :index | index = subject first or: [ index <= subject last and: [ (subject at: index - 1) = 10 ] ] ]
+	^ self new beLineStartBeforeEnd
 ]
 
 { #category : 'instance creation' }
@@ -64,6 +64,12 @@ TokRegexAnchor class >> wordBorder: aBoolean in: aCharacterSet [
 	^ self condition: [ :subject :index |
 			  (index > subject first and: [ aCharacterSet includes: (subject at: index - 1) ])
 			  = (index <= subject last and: [ aCharacterSet includes: (subject at: index) ]) ~= aBoolean ]
+]
+
+{ #category : 'initialization' }
+TokRegexAnchor >> beLineStartBeforeEnd [
+
+	condition := [ :subject :index | index = subject first or: [ index <= subject last and: [ (subject at: index - 1) = 10 ] ] ]
 ]
 
 { #category : 'testing' }

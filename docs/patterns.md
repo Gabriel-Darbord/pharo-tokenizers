@@ -53,6 +53,12 @@ them first. For example, `[[:alpha:]]` holds only the letters of ASCII, and `\w`
 holds `²` outside of a class, but not inside of one. `\Z` matches before all the line
 ends at the end of the text, and not only before the last one.
 
+`^` does not match at the end of the text, also when the text ends with a line end. In a
+lookaround it does match there, as in `(?<=^)`. A lookahead `(?=…)` that is the last
+thing in the whole expression is not a lookaround for this rule: `\n(?=^)` does not match
+the last line end, as `\n^` does not. These rules are for the syntax `oniguruma`, which is
+the usual one. In the syntax `fancy_regex`, `^` with the flag `m` always matches there.
+
 A few expressions, such as `(a*)*b`, try the same characters in more and more ways on some
 texts, and would run for hours. The engine counts the ways that it tries for one match, and
 stops with a `TokError` after some millions.

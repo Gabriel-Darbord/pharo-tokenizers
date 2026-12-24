@@ -132,6 +132,14 @@ The comparison goes around these:
 - An expression with a repetition of something that can be empty, such as `(a*|b)+`, can
   match in two ways in 1.0.0, because it has two engines, and the rest of the expression
   decides which one runs. No file of the comparison has such an expression.
+- In a lookaround, `^` matches at the end of a text that ends with a line end. In 1.0.0 it
+  does not when it stands between two parts such as `\B`, `\Z` or another lookaround. For the
+  text `a` and a line end, `\n(?!\B^)` finds nothing, and `\n(?!\B^\B)` finds the line end,
+  although `\B` is true there. Here both find nothing.
+- A lookbehind that can have several lengths, and that has a part such as `\b` in it, tries
+  only one length in 1.0.0, or is refused. In ` ab`, `(?<=\b.|\b..)` finds the places after
+  `a` and after `b`, and `(?<=\b.{1,2})` finds only the second one, although it means the
+  same. Here both find both.
 - 1.0.0 refuses a `BPE` whose prefix and suffix have more than 60 bytes together. 0.23.2
   and this library read it.
 - With a stride that is not smaller than the number of tokens that are left for the text,

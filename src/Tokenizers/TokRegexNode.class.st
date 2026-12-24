@@ -18,6 +18,20 @@ TokRegexNode class >> isAbstract [
 ]
 
 { #category : 'testing' }
+TokRegexNode >> endsWithLookAhead [
+	"Whether the last thing I do is to see that something comes next."
+
+	^ false
+]
+
+{ #category : 'testing' }
+TokRegexNode >> isEmpty [
+	"Whether I stand for no part of the expression at all, as (?:) does."
+
+	^ false
+]
+
+{ #category : 'testing' }
 TokRegexNode >> isLook [
 
 	^ false

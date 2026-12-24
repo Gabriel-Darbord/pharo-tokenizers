@@ -37,6 +37,7 @@ EXPRESSIONS = {
     "lazy": r"a+?b|<.*?>|\(.*\)",
     "atomic": r"(?>a|ab)c|[0-9]++|x*+y",
     "anchors": r"^.|.$|\A\s|\s\z",
+    "line-start": r"\n(?=^)",
     "groups": r"(a|b)(?:c|d)?|(?<name>e)f|((g)h)*i",
     "dot": r".{1,7}",
     "empty": r"x*",

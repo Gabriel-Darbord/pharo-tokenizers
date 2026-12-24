@@ -13,7 +13,8 @@ Class {
 		'dotMatchesAll',
 		'expression',
 		'linesHaveBorders',
-		'isInLook'
+		'lookDepth',
+		'lineStartsInLook'
 	],
 	#category : 'Tokenizers-Patterns',
 	#package : 'Tokenizers',
@@ -103,8 +104,8 @@ TokRegexParser >> hexadecimalSet [
 { #category : 'parsing' }
 TokRegexParser >> inGroup: aNode [
 
-	^ aNode isPlace
-		  ifTrue: [ TokRegexSequence new setNodes: { aNode } ]
+	^ (aNode isPlace or: [ aNode isEmpty or: [ aNode endsWithLookAhead ] ])
+		  ifTrue: [ TokRegexGroup node: aNode ]
 		  ifFalse: [ aNode ]
 ]
 
@@ -139,10 +140,12 @@ TokRegexParser >> nodeOf: aCharacterSet [
 
 { #category : 'parsing' }
 TokRegexParser >> parse [
+	"The Python library takes a look ahead at the end of the whole expression out of its parentheses: a(?=^) is a^ whose match ends after the a. So ^ means there what it means outside of a look."
 
 	| node |
 	node := self parseChoice.
 	stream atEnd ifFalse: [ self fail: 'an unmatched )' ].
+	(self isOniguruma and: [ node endsWithLookAhead ]) ifTrue: [ lineStartsInLook do: [ :each | each beLineStartBeforeEnd ] ].
 	^ node
 ]
 
@@ -384,12 +387,12 @@ TokRegexParser >> parseLimits [
 { #category : 'parsing' }
 TokRegexParser >> parseLookAhead: aBoolean [
 
-	| isNegative wasInLook node |
+	| isNegative node |
 	isNegative := stream next = $!.
-	wasInLook := isInLook.
-	isInLook := true.
+	lookDepth = 0 ifTrue: [ lineStartsInLook := OrderedCollection new ].
+	lookDepth := lookDepth + 1.
 	node := self parseGroupEnd.
-	isInLook := wasInLook.
+	lookDepth := lookDepth - 1.
 	^ TokRegexLook node: node ahead: aBoolean negative: isNegative
 ]
 
@@ -487,7 +490,8 @@ TokRegexParser >> setExpression: aString syntax: aSymbol [
 	expression := aString.
 	stream := aString readStream.
 	syntax := aSymbol asSymbol.
-	ignoresCase := dotMatchesAll := isInLook := false.
+	ignoresCase := dotMatchesAll := false.
+	lookDepth := 0.
 	linesHaveBorders := self isOniguruma
 ]
 
@@ -551,10 +555,12 @@ TokRegexParser >> setOf: aCodePoint [
 
 { #category : 'parsing' }
 TokRegexParser >> startAnchor [
+	"In the syntax of Oniguruma, a line can start at the end of the text only for a look. I keep the ones that are in one look, because parse can still change them."
 
 	linesHaveBorders ifFalse: [ ^ TokRegexAnchor textStart ].
-	^ (self isOniguruma and: [ isInLook not ])
-		  ifTrue: [ TokRegexAnchor lineStartBeforeEnd ]
+	(self isOniguruma and: [ lookDepth = 0 ]) ifTrue: [ ^ TokRegexAnchor lineStartBeforeEnd ].
+	^ lookDepth = 1
+		  ifTrue: [ lineStartsInLook add: TokRegexAnchor lineStart ]
 		  ifFalse: [ TokRegexAnchor lineStart ]
 ]
 

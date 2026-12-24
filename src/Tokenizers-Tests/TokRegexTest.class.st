@@ -103,6 +103,21 @@ TokRegexTest >> testLastLineEnds [
 ]
 
 { #category : 'tests' }
+TokRegexTest >> testLineStartInLook [
+	"In Python, no line starts at the end of the text, but in a look one does. A look ahead that ends the whole expression does not count as a look."
+
+	| text |
+	text := 'a' , String lf.
+	#( '\n^' '\n(?=^)' '\n(?=^|b)' '\n(?=\s*^)' '\n(?=)(?=^)' '(?:\n(?=^))' '\n(?:(?=^))' '\n(?=^)(?:)' '(\n)(?=^)' ) do: [ :each |
+		self assertEmpty: (self matchesOf: each in: text) ].
+	#( '\n(?<=^)' '\n(?=(?=^))' '\n(?=^)()' '(\n(?=^))' '\n((?=^))' '\n(?=^)|b' '\n(?=^)(?=)' '\n(?=^)(?!b)' '(?>\n(?=^))'
+	   'b?(?:\n(?=^))' ) do: [ :each | self assert: (self matchesOf: each in: text) last equals: String lf ].
+	#( '\n(?!^)' '\n(?<!^)' ) do: [ :each | self assertEmpty: (self matchesOf: each in: text) ].
+	self assert: (self matchesOf: '\n(?=^)' in: text , 'b') equals: { String lf }.
+	self assert: ((TokRegexPattern regex: '(?m)\n(?=^)' syntax: #fancy_regex) matchesInString: text) asArray equals: { (2 to: 2) }
+]
+
+{ #category : 'tests' }
 TokRegexTest >> testLookaround [
 
 	self assert: (self matchesOf: '\s+(?!\S)' in: 'a   b  ') equals: #( '  ' '  ' ).
