@@ -26,8 +26,9 @@ Class {
 
 { #category : 'instance creation' }
 TokDecodeStream class >> on: aTokenizer [
+	"Special tokens give no text."
 
-	^ self new setTokenizer: aTokenizer
+	^ self on: aTokenizer skippingSpecialTokens: true
 ]
 
 { #category : 'instance creation' }
@@ -72,12 +73,6 @@ TokDecodeStream >> next: anId [
 	prefix := self textOfIds.
 	prefixSize := ids size.
 	^ new
-]
-
-{ #category : 'private' }
-TokDecodeStream >> setTokenizer: aTokenizer [
-
-	tokenizer := aTokenizer
 ]
 
 { #category : 'private' }

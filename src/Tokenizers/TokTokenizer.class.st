@@ -306,12 +306,7 @@ TokTokenizer >> encodeAll: aCollection [
 	"Answer an encoding for each string. For a pair, give an array of two strings. Padding, when there is one, gives all of them the length of the longest."
 
 	| encodings |
-	encodings := aCollection asArray collect: [ :each |
-			             self
-				             assemble: (each isString
-						              ifTrue: [ { each } ]
-						              ifFalse: [ each ])
-				             specialTokens: true ].
+	encodings := aCollection asArray collect: [ :each | self assemble: (self textsOf: each) specialTokens: true ].
 	padding ifNotNil: [ padding pad: encodings ].
 	^ encodings
 ]
@@ -545,6 +540,16 @@ TokTokenizer >> textOfToken: anId at: anIndex in: anEncoding [
 	^ ((addedTokens at: anId) isNotNil and: [ (addedTokens at: anId) takesSpace ])
 		  ifTrue: [ anEncoding textAt: anIndex ]
 		  ifFalse: [ self tokenOf: anId ]
+]
+
+{ #category : 'private' }
+TokTokenizer >> textsOf: aStringOrPair [
+	"Answer an array of one or two strings."
+
+	aStringOrPair isString ifTrue: [ ^ { aStringOrPair } ].
+	(aStringOrPair isArray and: [ aStringOrPair size = 2 and: [ aStringOrPair allSatisfy: [ :each | each isString ] ] ]) ifFalse: [
+		TokError signal: ('Expected a string or an array of two strings, and not {1}.' format: { aStringOrPair printString }) ].
+	^ aStringOrPair
 ]
 
 { #category : 'vocabulary' }

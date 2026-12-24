@@ -76,6 +76,19 @@ TokTokenizerTest >> testDecodeStreamOfHalfACharacter [
 ]
 
 { #category : 'tests-decoding' }
+TokTokenizerTest >> testDecodeStreamOnATokenizer [
+	"A stream leaves out the special tokens, unless it is told not to."
+
+	| ids textOf |
+	ids := #( 2 5 6 3 ).
+	textOf := [ :stream | String streamContents: [ :out | ids do: [ :id | (stream next: id) ifNotNil: [ :text | out << text ] ] ] ].
+	self assert: (textOf value: (TokDecodeStream on: bert)) equals: (bert decode: ids).
+	self
+		assert: (textOf value: (TokDecodeStream on: bert skippingSpecialTokens: false))
+		equals: (bert decode: ids skipSpecialTokens: false)
+]
+
+{ #category : 'tests-decoding' }
 TokTokenizerTest >> testDecodeUnknownNumber [
 
 	self assert: (bert decode: #( 5 99999 6 )) equals: 'the cat'
@@ -122,6 +135,19 @@ TokTokenizerTest >> testEncodeAllPadsToTheLongest [
 	self
 		assert: ((bert encodeAll: #( 'the' 'the cat' )) collect: [ :each | each ids asArray ] as: Array)
 		equals: #( #( 2 5 3 0 ) #( 2 5 6 3 ) )
+]
+
+{ #category : 'tests-encoding' }
+TokTokenizerTest >> testEncodeAllTakesStringsAndPairs [
+
+	self assert: (bert encodeAll: #( #( 'the' 'cat' ) )) first ids asArray equals: (bert encode: 'the' with: 'cat') ids asArray.
+	#( #(  ) #( 'the' ) #( 'the' 'the' 'the' ) #( 'the' nil ) nil ) do: [ :wrong |
+			self
+				should: [
+						bert encodeAll: {
+								'the'.
+								wrong } ]
+				raise: TokError ]
 ]
 
 { #category : 'tests-encoding' }
@@ -229,6 +255,14 @@ TokTokenizerTest >> testTruncationOfAPair [
 	self assert: (bert encode: 'the cat' with: 'sat on the mat') ids asArray equals: #( 2 5 6 3 7 3 ).
 	bert truncation: ((TokTruncation length: 6) strategy: 'LongestFirst').
 	self assert: (bert encode: 'the cat sat' with: 'on') ids asArray equals: #( 2 5 6 3 10 3 )
+]
+
+{ #category : 'tests-truncation' }
+TokTokenizerTest >> testTruncationOfNegativeSize [
+	"With a stride below zero, the tokens between two parts were lost."
+
+	self should: [ (TokTruncation length: 4) stride: -1 ] raise: TokError.
+	self should: [ TokTruncation length: -1 ] raise: TokError
 ]
 
 { #category : 'tests-truncation' }

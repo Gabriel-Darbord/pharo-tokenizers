@@ -28,6 +28,17 @@ TokTruncation class >> length: anInteger [
 	^ self new length: anInteger
 ]
 
+{ #category : 'private' }
+TokTruncation >> checkPositive: anInteger named: aString [
+	"A negative stride would leave out the tokens between two parts."
+
+	(anInteger isInteger and: [ anInteger >= 0 ]) ifFalse: [
+			TokError signal: ('The {1} of a truncation must be zero or more, and not {2}.' format: {
+						 aString.
+						 anInteger printString }) ].
+	^ anInteger
+]
+
 { #category : 'accessing' }
 TokTruncation >> direction [
 
@@ -60,7 +71,7 @@ TokTruncation >> length [
 { #category : 'accessing' }
 TokTruncation >> length: anInteger [
 
-	length := anInteger
+	length := self checkPositive: anInteger named: 'length'
 ]
 
 { #category : 'private' }
@@ -170,5 +181,5 @@ TokTruncation >> stride [
 { #category : 'accessing' }
 TokTruncation >> stride: anInteger [
 
-	stride := anInteger
+	stride := self checkPositive: anInteger named: 'stride'
 ]

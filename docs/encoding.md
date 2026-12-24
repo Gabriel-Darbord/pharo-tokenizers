@@ -61,7 +61,8 @@ pair sequenceIds. "#(0 1 1)"
 pair textAt: 3.   "'er'"
 ```
 
-`encodeAll:` encodes a collection of texts, and gives an array of encodings.
+`encodeAll:` encodes a collection of texts, and gives an array of encodings. For a pair,
+put an array of two strings in the collection.
 
 ## Special tokens
 
