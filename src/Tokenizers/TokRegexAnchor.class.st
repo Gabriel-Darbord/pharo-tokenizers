@@ -66,12 +66,6 @@ TokRegexAnchor class >> wordBorder: aBoolean in: aCharacterSet [
 ]
 
 { #category : 'testing' }
-TokRegexAnchor >> isLook [
-
-	^ false
-]
-
-{ #category : 'testing' }
 TokRegexAnchor >> isPlace [
 
 	^ true

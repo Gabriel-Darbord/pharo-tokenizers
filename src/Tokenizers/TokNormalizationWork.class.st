@@ -75,21 +75,31 @@ TokNormalizationWork >> initialize [
 TokNormalizationWork >> sortMarks [
 	"Put each run of marks in the order of their classes. Marks of the same class stay in their order."
 
-	2 to: codes size do: [ :i |
-			| class code change place |
-			class := classes at: i.
-			(class ~= 0 and: [ (classes at: i - 1) > class ]) ifTrue: [
-					code := codes at: i.
-					change := changes at: i.
-					place := i.
-					[ place > 1 and: [ (classes at: place - 1) > class ] ] whileTrue: [
-							codes at: place put: (codes at: place - 1).
-							classes at: place put: (classes at: place - 1).
-							changes at: place put: (changes at: place - 1).
-							place := place - 1 ].
-					codes at: place put: code.
-					classes at: place put: class.
-					changes at: place put: change ] ]
+	| first isSorted |
+	first := 0.
+	isSorted := true.
+	classes doWithIndex: [ :class :i |
+			class = 0
+				ifTrue: [
+						isSorted ifFalse: [ self sortMarksFrom: first + 1 to: i - 1 ].
+						isSorted := true.
+						first := i ]
+				ifFalse: [ (i > 1 and: [ (classes at: i - 1) > class ]) ifTrue: [ isSorted := false ] ] ].
+	isSorted ifFalse: [ self sortMarksFrom: first + 1 to: classes size ]
+]
+
+{ #category : 'private' }
+TokNormalizationWork >> sortMarksFrom: first to: last [
+
+	| order |
+	order := (first to: last) asArray sort: [ :a :b | (classes at: a) <= (classes at: b) ].
+	{
+		codes.
+		classes.
+		changes } do: [ :each |
+			| values |
+			values := order collect: [ :index | each at: index ].
+			values doWithIndex: [ :value :index | each at: first + index - 1 put: value ] ]
 ]
 
 { #category : 'writing' }

@@ -107,11 +107,11 @@ TokTokenizerTest >> testEncode [
 	self assert: encoding typeIds asArray equals: (Array new: 11 withAll: 0)
 ]
 
-{ #category : 'tests-encoding' }
+{ #category : 'tests' }
 TokTokenizerTest >> testEncodeAll [
 
 	self
-		assert: ((bert encodeAll: #( 'the' 'the cat' )) collect: [ :each | each ids asArray ]) asArray
+		assert: ((bert encodeAll: #( 'the' 'the cat' )) collect: [ :each | each ids asArray ] as: Array)
 		equals: #( #( 2 5 3 ) #( 2 5 6 3 ) )
 ]
 

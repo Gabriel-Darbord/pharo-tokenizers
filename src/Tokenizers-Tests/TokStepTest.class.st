@@ -64,6 +64,22 @@ TokStepTest >> testLongWord [
 		equals: (Array new: 1000 withAll: 105)
 ]
 
+{ #category : 'tests' }
+TokStepTest >> testManyMarks [
+	"The marks of one letter are put in order in a time that grows with their number, and not with its square."
+
+	| marks text |
+	marks := String new: 40000 streamContents: [ :out |
+			         20000 timesRepeat: [
+					         out
+						         nextPut: (Character value: 16r301);
+						         nextPut: (Character value: 16r323) ] ].
+	text := [ TokNormalizationForm nfd normalizeString: 'e' , marks ] valueWithin: 10 seconds onTimeout: [ '' ].
+	self
+		assert: text
+		equals: 'e' , (String new: 20000 withAll: (Character value: 16r323)) , (String new: 20000 withAll: (Character value: 16r301))
+]
+
 { #category : 'tests-normalizers' }
 TokStepTest >> testNormalizationForms [
 
