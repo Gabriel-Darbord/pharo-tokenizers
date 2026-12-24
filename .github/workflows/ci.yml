@@ -1,0 +1,82 @@
+name: CI
+
+# Every push and pull request runs this workflow, so its gate always reports.
+# changes.yml tells whether a check reads what the change touches; when none
+# does, the other jobs are skipped whole. The jobs that no merge waits for run
+# in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  tests:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        timeout-minutes: 15
+
+  references:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/references.yml
+
+  # The same texts in the library and in the Python libraries.
+  comparison:
+    needs: references
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: Comparison on ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: references
+          path: reference-files
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }} .comparison.ston
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKENIZERS_COMPARISON: ${{ github.workspace }}/reference-files
+        timeout-minutes: 45
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it checks. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, tests, references, comparison]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true
