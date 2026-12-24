@@ -99,6 +99,15 @@ and nothing for 0.23.2. The names of these reasons in the report:
   the characters `Â` and `½`, and 0.23.2 then takes the second one for a number. So the
   two tokens of `½` are in the words 0 and 1, and here both are in the word 0.
 
+### Classes such as `[[:alpha:]]` in 0.23.2
+
+- `words of 0.23.2, where a class as [:alpha:] has all characters of Unicode`. In 1.0.0
+  and here, such a class holds only characters of ASCII. The file
+  `step-splitter-regex-posix` cuts `你好` into two words here, and 0.23.2 keeps one word.
+  The numbers do not show it, because each byte is a token. The file
+  `step-v2-splitter-regex-posix` has the same expression, and its numbers show where a
+  word ends. They are the same here and in 1.0.0.
+
 ### A crash in 1.0.0
 
 - `crash of the decoder Strip in 1.0.0`. The decoder `Strip` takes away a character at the

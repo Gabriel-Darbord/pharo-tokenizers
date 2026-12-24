@@ -400,6 +400,16 @@ TokComparison >> explained [
 	^ explained
 ]
 
+{ #category : 'explaining' }
+TokComparison >> hasPosixClasses [
+	"Whether the file cuts with an expression such as [[:alpha:]]+."
+
+	| step |
+	step := tokenizer preTokenizer.
+	^ (step isKindOf: TokSplitPreTokenizer) and: [
+		  (step pattern isKindOf: TokRegexPattern) and: [ step pattern expression includesSubstring: '[:' ] ]
+]
+
 { #category : 'private' }
 TokComparison >> isNewDigit: aCodePoint [
 	"The numbers that Unicode 18 added."
@@ -528,6 +538,8 @@ TokComparison >> reasonOfPlacesIn: aCase [
 TokComparison >> reasonOfWordsIn: aCase [
 
 	self cutsInsideCharacters ifTrue: [ ^ 'words cut inside of a character by 0.23.2' ].
+	(self hasPosixClasses and: [ self anyCharacterOf: aCase satisfies: [ :code | code > 127 ] ]) ifTrue: [
+		^ 'words of 0.23.2, where a class as [:alpha:] has all characters of Unicode' ].
 	^ self reasonOfNewCharactersIn: aCase
 ]
 
