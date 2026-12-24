@@ -58,15 +58,19 @@ TokVocabulary >> byteTokenIds [
 
 { #category : 'enumerating' }
 TokVocabulary >> bytesAndIdsDo: aBlock [
-	"Give the array of all bytes, the first and the last index of a token in it, and the number of the token."
+	"Give the array of all bytes, the first and the last index of a token in it, and the number of the token. When the file has the same token twice, give the last one only. Two tokens can have the same number."
 
 	1 to: table size do: [ :entry |
-			(self entryOf: (ids at: entry)) = entry ifTrue: [
+			| start stop id |
+			start := table startAt: entry.
+			stop := table stopAt: entry.
+			id := ids at: entry.
+			((self entryOf: id) = entry or: [ (self idOfBytes: table bytes from: start to: stop) = id ]) ifTrue: [
 					aBlock valueWithArguments: {
 							table bytes.
-							(table startAt: entry).
-							(table stopAt: entry).
-							(ids at: entry) } ] ]
+							start.
+							stop.
+							id } ] ]
 ]
 
 { #category : 'private' }

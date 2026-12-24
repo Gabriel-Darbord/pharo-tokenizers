@@ -120,3 +120,8 @@ The comparison goes around these:
 - An expression with a repetition of something that can be empty, such as `(a*|b)+`, can
   match in two ways in 1.0.0, because it has two engines, and the rest of the expression
   decides which one runs. No file of the comparison has such an expression.
+- 1.0.0 refuses a `BPE` whose prefix and suffix have more than 60 bytes together. 0.23.2
+  and this library read it.
+- With a stride that is not smaller than the number of tokens that are left for the text,
+  1.0.0 cuts and says nothing, because it gives only the first window. 0.23.2 and this
+  library signal an error, because the windows would never reach the end of the text.

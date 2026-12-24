@@ -142,6 +142,14 @@ TokStepTest >> testSplitBehaviors [
 ]
 
 { #category : 'tests-models' }
+TokStepTest >> testTokensWithSameNumber [
+
+	| tokenizer |
+	tokenizer := TokTokenizer fromString: '{"added_tokens":[],"model":{"type":"BPE","vocab":{"a":0,"b":0,"c":1},"merges":[]}}'.
+	self assert: (tokenizer encode: 'abc') ids asArray equals: #( 0 0 1 )
+]
+
+{ #category : 'tests-models' }
 TokStepTest >> testUnigram [
 	"Unknown characters side by side are one token."
 
