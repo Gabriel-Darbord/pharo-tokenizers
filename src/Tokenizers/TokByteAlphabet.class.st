@@ -35,7 +35,7 @@ TokByteAlphabet class >> bytesOf: aString [
 ]
 
 { #category : 'converting' }
-TokByteAlphabet class >> bytesOfCharactersIn: bytes from: start to: stop [
+TokByteAlphabet class >> bytesOfCharactersIn: aByteArray from: start to: stop [
 	"The strings of a vocabulary come as UTF-8. Answer the bytes that such a string writes. A character that is not in the alphabet stands for its own bytes."
 
 	| result size index |
@@ -44,10 +44,10 @@ TokByteAlphabet class >> bytesOfCharactersIn: bytes from: start to: stop [
 	index := start.
 	[ index <= stop ] whileTrue: [
 			| byte read |
-			byte := bytes at: index.
+			byte := aByteArray at: index.
 			"The alphabet goes to U+0143: past ASCII, its characters have two bytes."
 			read := (byte between: 16rC2 and: 16rC5) ifTrue: [
-				        self byteOf: (byte bitAnd: 16r1F) * 64 + ((bytes at: index + 1) bitAnd: 16r3F) ].
+				        self byteOf: (byte bitAnd: 16r1F) * 64 + ((aByteArray at: index + 1) bitAnd: 16r3F) ].
 			result at: (size := size + 1) put: (read ifNil: [ byte ]).
 			index := index + (read ifNil: [ 1 ] ifNotNil: [ 2 ]) ].
 	^ size = result size
@@ -69,18 +69,18 @@ TokByteAlphabet class >> codes [
 ]
 
 { #category : 'testing' }
-TokByteAlphabet class >> isWrittenIn: bytes from: start to: stop [
+TokByteAlphabet class >> isWrittenIn: aByteArray from: start to: stop [
 	"Whether the UTF-8 bytes of a string have only characters of the alphabet."
 
 	| index byte |
 	index := start.
 	[ index <= stop ] whileTrue: [
-			byte := bytes at: index.
+			byte := aByteArray at: index.
 			(byte > 32 and: [ byte < 127 ])
 				ifTrue: [ index := index + 1 ]
 				ifFalse: [
 						((byte between: 16rC2 and: 16rC5) and: [
-							 (self byteOf: (byte bitAnd: 16r1F) * 64 + ((bytes at: index + 1) bitAnd: 16r3F)) isNotNil ]) ifFalse: [ ^ false ].
+							 (self byteOf: (byte bitAnd: 16r1F) * 64 + ((aByteArray at: index + 1) bitAnd: 16r3F)) isNotNil ]) ifFalse: [ ^ false ].
 						index := index + 2 ] ].
 	^ true
 ]

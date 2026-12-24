@@ -51,12 +51,13 @@ TokPrecompiledNormalizer >> normalize: aText [
 			stop := (index = size or: [ (table at: (codes at: index)) = 0 and: [ (table at: (codes at: index + 1)) = 0 ] ])
 				        ifTrue: [ index ]
 				        ifFalse: [ TokGraphemes endFrom: index in: codes ].
-			((stop > index and: [ stop - index < 5 ]) and: [
-					 self
-						 replaceCluster: codes
-						 from: index
-						 to: stop
-						 on: builder ]) ifFalse: [
+			(stop > index and: [
+					 stop - index < 5 and: [
+							 self
+								 replaceCluster: codes
+								 from: index
+								 to: stop
+								 on: builder ] ]) ifFalse: [
 				index to: stop do: [ :each | self replace: 1 with: (self replacementOf: (codes at: each)) on: builder ] ].
 			index := stop + 1 ].
 	^ builder text

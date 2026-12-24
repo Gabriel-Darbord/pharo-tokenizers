@@ -215,19 +215,19 @@ TokBPE >> isByteLevel [
 TokBPE >> keep: next in: aTokenList [
 	"Close the gaps that the joined symbols left."
 
-	| size place ids firsts lasts |
+	| count place ids firsts lasts |
 	ids := aTokenList ids.
 	firsts := aTokenList firsts.
 	lasts := aTokenList lasts.
-	size := 0.
+	count := 0.
 	place := 1.
 	[ place <= next size ] whileTrue: [
-			size := size + 1.
-			ids at: size put: (ids at: place).
-			firsts at: size put: (firsts at: place).
-			lasts at: size put: (lasts at: place).
+			count := count + 1.
+			ids at: count put: (ids at: place).
+			firsts at: count put: (firsts at: place).
+			lasts at: count put: (lasts at: place).
 			place := next at: place ].
-	aTokenList size: size
+	aTokenList size: count
 ]
 
 { #category : 'private' }
@@ -240,16 +240,16 @@ TokBPE >> mark [
 TokBPE >> mergeLong: aTokenList [
 	"The heap holds the rank of each pair that can be joined and its place, in one number. A pair that changed since is still in the heap: its rank is then not the one in the array."
 
-	| ids lasts ranks size none next previous heap |
-	size := aTokenList size.
+	| ids lasts ranks count none next previous heap |
+	count := aTokenList size.
 	ids := aTokenList ids.
 	lasts := aTokenList lasts.
 	none := SmallInteger maxVal.
-	ranks := Array new: size withAll: none.
-	next := (2 to: size + 1) as: WordArray.
-	previous := (0 to: size - 1) as: WordArray.
-	heap := TokHeap new: size.
-	1 to: size - 1 do: [ :i |
+	ranks := Array new: count withAll: none.
+	next := (2 to: count + 1) as: WordArray.
+	previous := (0 to: count - 1) as: WordArray.
+	heap := TokHeap new: count.
+	1 to: count - 1 do: [ :i |
 			self
 				rank: i
 				with: i + 1
@@ -269,7 +269,7 @@ TokBPE >> mergeLong: aTokenList [
 					ranks at: place put: none.
 					after := next at: right.
 					next at: place put: after.
-					after <= size ifTrue: [
+					after <= count ifTrue: [
 							previous at: after put: place.
 							self
 								rank: place
@@ -297,34 +297,34 @@ TokBPE >> mergeOf: left with: right [
 { #category : 'private' }
 TokBPE >> mergeShort: aTokenList [
 
-	| ids firsts lasts ranks size none best place |
-	size := aTokenList size.
-	size < 2 ifTrue: [ ^ self ].
+	| ids firsts lasts ranks count none best place |
+	count := aTokenList size.
+	count < 2 ifTrue: [ ^ self ].
 	ids := aTokenList ids.
 	firsts := aTokenList firsts.
 	lasts := aTokenList lasts.
 	none := SmallInteger maxVal.
-	ranks := Array new: size withAll: none.
-	1 to: size - 1 do: [ :i | ranks at: i put: (self mergeOf: (ids at: i) with: (ids at: i + 1)) ].
+	ranks := Array new: count withAll: none.
+	1 to: count - 1 do: [ :i | ranks at: i put: (self mergeOf: (ids at: i) with: (ids at: i + 1)) ].
 	[
 		best := none.
-		1 to: size - 1 do: [ :i |
+		1 to: count - 1 do: [ :i |
 				(ranks at: i) < best ifTrue: [
 						best := ranks at: i.
 						place := i ] ].
 		best = none ] whileFalse: [
 			ids at: place put: (best bitAnd: 16r3FFFFFFF).
 			lasts at: place put: (lasts at: place + 1).
-			place + 1 to: size - 1 do: [ :i |
+			place + 1 to: count - 1 do: [ :i |
 					ids at: i put: (ids at: i + 1).
 					firsts at: i put: (firsts at: i + 1).
 					lasts at: i put: (lasts at: i + 1).
 					ranks at: i put: (ranks at: i + 1) ].
-			size := size - 1.
-			ranks at: size put: none.
-			place < size ifTrue: [ ranks at: place put: (self mergeOf: (ids at: place) with: (ids at: place + 1)) ].
+			count := count - 1.
+			ranks at: count put: none.
+			place < count ifTrue: [ ranks at: place put: (self mergeOf: (ids at: place) with: (ids at: place + 1)) ].
 			place > 1 ifTrue: [ ranks at: place - 1 put: (self mergeOf: (ids at: place - 1) with: (ids at: place)) ] ].
-	aTokenList size: size
+	aTokenList size: count
 ]
 
 { #category : 'private' }

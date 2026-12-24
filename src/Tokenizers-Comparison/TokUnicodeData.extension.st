@@ -6,12 +6,12 @@ TokUnicodeData class >> installFrom: aFileReference [
 
 	| tables |
 	tables := aFileReference readStreamDo: [ :in | STONJSON fromStream: in ].
-	tables keysAndValuesDo: [ :name :data |
+	tables keysAndValuesDo: [ :title :data |
 			self class
 				compile: ('{1}
 
 	^ {2}' format: {
-							 name.
+							 title.
 							 data printString })
 				classified: 'data' ].
 	TokUnicode reset

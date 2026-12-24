@@ -45,7 +45,7 @@ TokModel >> cachedTokensOf: codes from: start to: stop [
 	^ cache at: slot put: list
 ]
 
-{ #category : 'accessing' }
+{ #category : 'initialization' }
 TokModel >> emptyCache [
 
 	cache := TokPieceCache new

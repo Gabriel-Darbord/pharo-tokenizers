@@ -19,13 +19,13 @@ Class {
 TokCharacterSet class >> category: aString [
 	"A general category such as Lu, or a class of them such as L. Answer nil when there is none of this name."
 
-	| names |
-	names := (1 to: TokUnicode categoryNames size) select: [ :i |
-			         | name |
-			         name := TokUnicode categoryNames at: i.
-			         name = aString or: [ aString size = 1 and: [ name first = aString first ] ] ].
-	names isEmpty ifTrue: [ ^ aString = 'LC' ifTrue: [ (self category: 'Lu') | (self category: 'Ll') | (self category: 'Lt') ] ].
-	^ self condition: [ :code | names includes: (TokUnicode categories at: code) + 1 ]
+	| found |
+	found := (1 to: TokUnicode categoryNames size) select: [ :i |
+			         | category |
+			         category := TokUnicode categoryNames at: i.
+			         category = aString or: [ aString size = 1 and: [ category first = aString first ] ] ].
+	found isEmpty ifTrue: [ ^ aString = 'LC' ifTrue: [ (self category: 'Lu') | (self category: 'Ll') | (self category: 'Lt') ] ].
+	^ self condition: [ :code | found includes: (TokUnicode categories at: code) + 1 ]
 ]
 
 { #category : 'instance creation' }

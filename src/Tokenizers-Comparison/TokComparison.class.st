@@ -66,15 +66,15 @@ TokComparison class >> runFolder: aFileReferenceOrString [
 { #category : 'running' }
 TokComparison class >> runFolder: aFileReferenceOrString names: names [
 
-	^ (names collect: [ :name |
+	^ (names collect: [ :each |
 			   | comparison |
-			   comparison := self folder: aFileReferenceOrString name: name.
+			   comparison := self folder: aFileReferenceOrString name: each.
 			   comparison run.
 			   Stdio stdout
 				   nextPutAll: comparison report;
 				   lf;
 				   flush.
-			   comparison isRight ]) allSatisfy: [ :each | each ]
+			   comparison isRight ]) allSatisfy: [ :isRight | isRight ]
 ]
 
 { #category : 'explaining' }
