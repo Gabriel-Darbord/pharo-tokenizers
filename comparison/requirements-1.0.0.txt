@@ -1,0 +1,3 @@
+# The library that says which numbers are right, and tiktoken for its own files.
+tokenizers==1.0.0
+tiktoken==0.14.0

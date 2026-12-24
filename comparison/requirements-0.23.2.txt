@@ -1,0 +1,2 @@
+# The last version that gives places, words and windows.
+tokenizers==0.23.2
