@@ -1,7 +1,7 @@
 "
 I am an entry of the queue of a BPE training: a pair, its count, and the words where it can be. When my count is not the count of the pair any more, the training gives me the new count and puts me back. Of two entries, the one with the larger count comes first, and of equal counts the one with the smaller pair.
 
-	(TokBPEMerge pair: 3 count: 5 places: Set new) count ""5""
+	(TokBPEMerge pair: 3 count: 5 places: #( 1 4 )) count ""5""
 
 This follows tk-train/src/trainers/bpe/mod.rs of tokenizers 1.0.1, under the Apache License 2.0.
 "
@@ -53,6 +53,13 @@ TokBPEMerge >> pair [
 TokBPEMerge >> places [
 
 	^ places
+]
+
+{ #category : 'accessing' }
+TokBPEMerge >> placesDo: aBlock [
+	"Each word where the pair can be."
+
+	places do: aBlock
 ]
 
 { #category : 'accessing' }

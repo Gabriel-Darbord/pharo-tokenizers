@@ -55,6 +55,25 @@ TokComparisonTest >> testModels [
 ]
 
 { #category : 'tests' }
+TokComparisonTest >> testOtherDesignOfBPE [
+	"TokBPELoggedTraining, the design that docs/speed.md compares, gives the same tokens and merges."
+
+	| counter trainer |
+	counter := TokWordCounter on: (TokTokenizer new
+			            preTokenizer: TokPreTokenizer gpt2;
+			            yourself).
+	counter addTexts: ((1 to: 300) collect: [ :i |
+			 i printString , ' low' , (String new: i \\ 7 withAll: $e) , 'r newest wider ' , (i * 7919) printString ]).
+	trainer := TokBPETrainer new
+		           beByteLevel;
+		           vocabularySize: 400;
+		           yourself.
+	self
+		assert: (TokBPELoggedTraining trainer: trainer counts: (trainer wordsOf: counter counts)) run
+		equals: (TokBPETraining trainer: trainer counts: (trainer wordsOf: counter counts)) run
+]
+
+{ #category : 'tests' }
 TokComparisonTest >> testPlantedFaultInACount [
 
 	| comparison |

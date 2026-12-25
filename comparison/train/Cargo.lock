@@ -1034,6 +1034,7 @@ version = "0.0.0"
 dependencies = [
  "ahash",
  "compact_str",
+ "libc",
  "serde_json",
  "tk-encode",
  "tk-train",

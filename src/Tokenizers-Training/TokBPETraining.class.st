@@ -1,6 +1,8 @@
 "
 I am one training of a TokBPETrainer, with what it needs while it runs: the tokens, the words as lists of tokens, the count of each pair of neighbours, and a queue of the pairs with the words where each one is.
 
+The places of an entry are a list, not a set: the changes of one word come together, so the list only has to skip a word that it has just added. The counts and places of pairs are in TokPairDictionary, whose search stays fast with these keys. docs/speed.md compares this design with another one, TokBPELoggedTraining.
+
 	| training |
 	training := TokBPETraining trainer: (TokBPETrainer new vocabularySize: 5; yourself) counts: (OrderedDictionary newFrom: { 'ab' -> 2 }).
 	training run ""an Array(an OrderedCollection('a' 'b' 'ab') an OrderedCollection(#('a' 'b')))""
@@ -37,9 +39,13 @@ TokBPETraining class >> trainer: aBPETrainer counts: aDictionary [
 
 { #category : 'private' }
 TokBPETraining >> add: anInteger to: aPair in: aWordIndex [
+	"Change the count of aPair. When it grows, aWordIndex is a place for the next entry of aPair in the queue. The changes of one word come together, so a list that does not repeat its last place has each word once."
 
+	| places |
 	pairCounts at: aPair put: (pairCounts at: aPair ifAbsent: [ 0 ]) + anInteger.
-	anInteger > 0 ifTrue: [ (whereToUpdate at: aPair ifAbsentPut: [ Set new ]) add: aWordIndex ]
+	anInteger > 0 ifFalse: [ ^ self ].
+	places := whereToUpdate at: aPair ifAbsentPut: [ OrderedCollection new ].
+	(places isNotEmpty and: [ places last = aWordIndex ]) ifFalse: [ places addLast: aWordIndex ]
 ]
 
 { #category : 'private' }
@@ -125,7 +131,7 @@ TokBPETraining >> merge: aMerge [
 	(trainer prefix isNotNil and: [ right beginsWith: trainer prefix ]) ifTrue: [ right := right allButFirst: trainer prefix size ].
 	replacement := self idOf: (self tokenOf: first) , right.
 	merges add: aMerge pair.
-	aMerge places do: [ :i |
+	aMerge placesDo: [ :i |
 			(words at: i)
 				merge: first
 				with: second
@@ -144,7 +150,7 @@ TokBPETraining >> queueChangedPairs [
 			| count |
 			count := pairCounts at: pair.
 			count > 0 ifTrue: [ queue add: (TokBPEMerge pair: pair count: count places: places) ] ].
-	whereToUpdate := Dictionary new
+	whereToUpdate := TokPairDictionary new
 ]
 
 { #category : 'running' }
@@ -174,8 +180,8 @@ TokBPETraining >> setTrainer: aBPETrainer counts: aDictionary [
 	idToWord := OrderedCollection new.
 	words := OrderedCollection new: aDictionary size.
 	wordCounts := OrderedCollection new: aDictionary size.
-	pairCounts := Dictionary new.
-	whereToUpdate := Dictionary new.
+	pairCounts := TokPairDictionary new.
+	whereToUpdate := TokPairDictionary new.
 	queue := Heap sortBlock: [ :a :b | self is: a before: b ].
 	merges := OrderedCollection new.
 	maxLength := aBPETrainer maxTokenLength ifNil: [ SmallInteger maxVal ]

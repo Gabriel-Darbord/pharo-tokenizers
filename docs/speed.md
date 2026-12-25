@@ -25,6 +25,66 @@ model on your machine. [Comparison with Python](comparison.md) says how to get t
 (TokBenchmark folder: '/tmp/comparison') report.
 ```
 
+## Training
+
+A BPE training of 32,000 tokens on 100 MB of text runs in one image. The text is
+enwik8, the first 100 MB of an English Wikipedia, cut into words as GPT-2 does: it has
+546,173 different words. These numbers are from the same laptop. The memory is the
+largest memory of the whole process, as the system measures it, image included.
+
+| Step | Pharo | `tokenizers` 1.0.1, one thread |
+| --- | ---: | ---: |
+| Count the words | 13 s, 204 MB | not measured |
+| Train BPE on the counts | 10 s, 477 MB | 2.6 s, 547 MB |
+
+Both trainings give the same 32,000 tokens and the same 31,744 merges, in the same order.
+The reference counts its words in its own way, so only the training is compared.
+
+### Two designs
+
+A BPE training joins the most frequent pair of tokens, again and again. Each join
+changes the pairs around it, in the words that have it. Two designs were measured:
+
+- **A queue of pairs, each with its places.** This is the design of the reference, in
+  `TokBPETraining`. Each join puts into the queue the pairs that it made more frequent,
+  each with the list of words where it grew.
+- **One list of places for each pair, updated late.** This is `TokBPELoggedTraining`, in
+  the group `Comparison`. A pair keeps one list of words, which only grows; an entry of
+  the queue knows a part of it. A word where the pair is gone stays in the list, and the
+  join finds nothing there.
+
+| Design | Time | Memory |
+| --- | ---: | ---: |
+| A queue of pairs with places (kept) | 10 s | 477 MB |
+| One list of places for each pair | 12 s | 576 MB |
+
+The first design is kept. The second one makes a list for each new pair as well, and
+never frees its lists.
+
+Two changes made the first design three times faster, with the same answer:
+
+- **Pairs have their own dictionary.** A pair is one integer: the first token times 2 to
+  the 32, plus the second one. The hash of such an integer puts all pairs of one first
+  token side by side, and the search of a `Dictionary` then becomes very slow.
+  `TokPairDictionary` mixes the two tokens instead.
+- **The places are lists, not sets.** The changes of one word come together, so a list
+  only has to skip the word that it has just added.
+
+The rest of the difference with the reference is the price of objects: each word is an
+object with two collections, and each entry of the queue is an object.
+
+### Measure it yourself
+
+`comparison/speed.sh` fetches the text, and runs each step in its own process. It needs
+the virtual machine of Pharo, an image with the group `Comparison` loaded, and `cargo`:
+
+```sh
+comparison/speed.sh /tmp/speed path/to/Pharo path/to/image.image
+```
+
+A training shows its progress, and stops when it is asked to: see
+[Training](training.md).
+
 ## What to do for speed
 
 - **Keep the tokenizer.** Loading the file is the slow part for a short text. One
