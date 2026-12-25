@@ -23,11 +23,16 @@ Class {
 
 { #category : 'private' }
 TokRegexParser class >> is: anObject sameAs: anotherObject [
-	"Compare two trees that I made, slot by slot. Sets of characters are compared by their characters."
+	"Compare two trees that I made, slot by slot. Sets of characters are compared by their characters, compiled code by itself, and blocks by their code and the values they hold: the context where a block was made differs from one tree to the other."
 
 	anObject == anotherObject ifTrue: [ ^ true ].
 	anObject class == anotherObject class ifFalse: [ ^ false ].
 	(anObject isKindOf: TokCharacterSet) ifTrue: [ ^ anObject hasSameCodesAs: anotherObject ].
+	(anObject isKindOf: CompiledCode) ifTrue: [ ^ anObject = anotherObject ].
+	(anObject isKindOf: BlockClosure) ifTrue: [
+			^ anObject compiledBlock = anotherObject compiledBlock and: [
+					  (self is: anObject receiver sameAs: anotherObject receiver) and: [
+						  (1 to: anObject numCopiedValues) allSatisfy: [ :i | self is: (anObject basicAt: i) sameAs: (anotherObject basicAt: i) ] ] ] ].
 	(anObject isNumber or: [ anObject isString or: [ anObject isCharacter or: [ #( true false ) includes: anObject ] ] ]) ifTrue: [
 		^ anObject = anotherObject ].
 	anObject basicSize = anotherObject basicSize ifFalse: [ ^ false ].
