@@ -173,6 +173,36 @@ Those of this library translate them, and keep their notice: they come from
 reference trainers are ported, with their inputs and expected answers, in
 `Tokenizers-Training-Tests`.
 
+## A real use: a tokenizer for Pharo code
+
+GPT-2 learned its tokens on English web pages. A tokenizer trained on Pharo code
+writes Pharo code with fewer tokens, so a model that uses it sees more code at once.
+
+`TokCodeTraining`, in the group `Comparison`, shows it. It sorts the packages of the
+image by name, without those of this library, and leaves one package in ten out of the
+training. The methods of the other packages train a tokenizer built as the one of
+GPT-2: the same pre-tokenizer, bytes, and 50,257 tokens with `<|endoftext|>`. Then each
+method of the packages left out is encoded by both tokenizers. The file of GPT-2 is one
+of those that `comparison/references.sh` fetches, in `models/gpt2`:
+
+```smalltalk
+gpt2 := TokTokenizer fromFile: 'gpt2/tokenizer.json'.
+TokCodeTraining new reportWith: gpt2.
+```
+
+In a Pharo 14 image with the tools of this project, this gave:
+
+| | Trained on Pharo | GPT-2 |
+| --- | ---: | ---: |
+| Tokens of the 12,972 methods left out | 576,834 | 784,049 |
+| Tokens per method, on average | 44.5 | 60.4 |
+| Tokens per method, in the middle | 21 | 29 |
+
+The trained tokenizer needs fewer tokens than GPT-2 for 12,393 of the 12,972
+methods. The training on 124,663 methods took 11 seconds. `tokenizers` 1.0.1 reads the
+trained file, and gives the same numbers. Another image has other packages, and gives
+other numbers.
+
 ## Speed
 
 A BPE training of 32,000 tokens on 100 MB of text takes about 10 seconds in one image,
