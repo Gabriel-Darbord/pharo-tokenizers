@@ -66,10 +66,12 @@ Inspect an encoding to see the text with its tokens in colours.
 - Writes a tokenizer as a `tokenizer.json` of version 1.0 or 2.0, which the Python
   library reads.
 - Builds a tokenizer in Pharo from its steps, and adds tokens to any tokenizer.
+- Trains a vocabulary on your own texts, with the four trainers of `tokenizers`
+  1.0.1: WordLevel, BPE, WordPiece and Unigram. They give the same tokens, and read
+  files larger than the memory.
 
 ## What it does not do
 
-- It does not train a vocabulary.
 - It does not fetch files. You give it the file of your model.
 - It does not know chat templates, which put the messages of a conversation in one
   text.
@@ -86,6 +88,8 @@ Inspect an encoding to see the text with its tokens in colours.
   and its template, built in Pharo, and tokens added to it.
 - [Writing files](docs/writing.md): write a tokenizer as a `tokenizer.json`, in
   the version that the Python library of your choice reads.
+- [Training](docs/training.md): count the words of your texts, and train a
+  vocabulary on them.
 - [OpenAI's files](docs/tiktoken.md): `.tiktoken` vocabularies and their patterns.
 - [Run a model from end to end](docs/embeddings.md): find sentences that mean the
   same, with pharo-onnxruntime.
@@ -116,5 +120,8 @@ This project has the [MIT](LICENSE) licence. What comes from somewhere else:
   Database, under the [Unicode licence](unicode/LICENSE).
 - The regular expressions of GPT-2 and of OpenAI's encodings, and the behaviour of
   every step, follow [`tokenizers`](https://github.com/huggingface/tokenizers)
-  (Apache-2.0) and [`tiktoken`](https://github.com/openai/tiktoken) (MIT). No code
-  and no vocabulary of them is in this repository.
+  (Apache-2.0) and [`tiktoken`](https://github.com/openai/tiktoken) (MIT). No
+  vocabulary of them is in this repository.
+- The trainers translate those of `tokenizers` 1.0.1 and of two libraries it uses,
+  under the Apache License 2.0 and the MIT licence. [`licenses`](licenses/README.md)
+  names them, with their licences.

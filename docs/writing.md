@@ -25,12 +25,17 @@ on one line, as `to_str` does.
 | 1.0 | `tokenizers` 0.23 and earlier, and 1.0 | `tokenizers` 0.23.2 writes it |
 
 The keys come in the order of the Python library. A file of version 1.0 has the same
-bytes as the file that `tokenizers` 0.23.2 writes for the same tokenizer.
+bytes as the file that `tokenizers` 0.23.2 writes for the same tokenizer, except for
+the floats below.
 
 A float, such as the score of a `Unigram` token, has the shortest spelling that gives
 the same float back when the file is read. The reader of `tokenizers` can land one
 step away from the nearest float, and so can this library, which reads as it does.
-For such a float, the writer adds digits, as `tokenizers` does.
+For such a float, the writer adds digits, as `tokenizers` does. Some floats of a training have
+no spelling of 17 digits or fewer that this reader gives back. `tokenizers` then
+writes the shortest spelling anyway, and the score changes by one step when the file
+is read. This library tries spellings of 18 and 19 digits instead, which both readers
+give back exactly.
 
 ## Read again, the same
 

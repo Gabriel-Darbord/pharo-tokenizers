@@ -1,0 +1,180 @@
+# Training
+
+A trainer makes the vocabulary of a tokenizer from your own texts. The four trainers
+of `tokenizers` 1.0.1 are here: WordLevel, BPE, WordPiece and Unigram. They give the
+same tokens, in the same order, as the Python library; see
+[Comparison with Python](comparison.md) for how this is checked.
+
+The trainers are in the package `Tokenizers-Training`, in the groups `default` and
+`Training` of the baseline. Encoding does not need them, so the group `Core` loads
+without them.
+
+## Train a tokenizer
+
+Make a tokenizer with the steps that cut the text, train its model, then use it or
+write it:
+
+```smalltalk
+tokenizer := TokTokenizer new
+	preTokenizer: TokPreTokenizer whitespaceSplit;
+	yourself.
+trainer := TokBPETrainer new
+	vocabularySize: 16;
+	specialTokens: #( '<unk>' );
+	yourself.
+trainer train: tokenizer on: #( 'low lower lowest' 'new newer newest' ).
+(tokenizer encode: 'lowest') tokens. "#('lo' 'west')"
+tokenizer writeFile: 'tokenizer.json'.
+```
+
+`train:on:` puts the trained model in the tokenizer, and the special tokens become its
+added tokens. Set the normalizer, the pre-tokenizer and the decoder before the
+training: the words are cut by them. [Building a tokenizer](building.md) shows these
+steps, and [Writing files](writing.md) the file.
+
+The texts can come from:
+
+- a collection of strings: `train: tokenizer on: texts`;
+- a stream of characters, read line by line: `train: tokenizer onLinesOf: aStream`;
+- files in UTF-8, read line by line: `train: tokenizer onFiles: #( 'a.txt' 'b.txt' )`.
+
+A file is read by pieces, so a file larger than the memory can be used. Only the
+counts of the words stay in memory.
+
+## Count the words first
+
+A training begins with the words of the texts and how many times each one is seen.
+`TokWordCounter` counts them. Its tokenizer runs the normalizer and the pre-tokenizer,
+as before the model:
+
+```smalltalk
+counter := TokWordCounter on: tokenizer.
+counter addTexts: #( 'the cat' 'the hat' ).
+counter addFile: 'more.txt'.
+counter counts. "an OrderedDictionary('the'->2 'cat'->1 'hat'->1 ...)"
+```
+
+The words keep the order in which they are first seen, so two trainings on the same
+texts give the same result. Give the counter to a trainer with `train:`. It answers the
+model, and changes no tokenizer:
+
+```smalltalk
+model := (TokWordLevelTrainer new vocabularySize: 100; yourself) train: counter.
+```
+
+## The trainers
+
+All trainers have these options:
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `vocabularySize:` | The most tokens, special tokens included. | 30,000 (Unigram: 8,000) |
+| `minimumFrequency:` | How many times a word or a pair must be seen to become a token. | 0 |
+| `specialTokens:` | Strings or `TokAddedToken`s. They get the first numbers. | none |
+
+### WordLevel
+
+`TokWordLevelTrainer` makes each word a token. The words seen most often come first.
+Words seen as often come in the order of the code points of their characters. `unknown:` names the token
+for a word that is not in the vocabulary; give it as a special token too.
+
+### BPE
+
+`TokBPETrainer` starts with the characters, then joins the most frequent pair of
+neighbours again and again, until the vocabulary is full. Of pairs seen as often, the
+pair of the smallest numbers is joined first.
+
+| Option | Meaning |
+| --- | --- |
+| `limitAlphabet:` | The most characters to keep: the most frequent ones. |
+| `initialAlphabet:` | Characters to keep even when the texts do not have them. |
+| `prefix:` | What a token inside a word has in front, such as `##`. |
+| `suffix:` | What a token at the end of a word has at its end, such as `</w>`. |
+| `maxTokenLength:` | The most characters of a token that a join makes. |
+| `beByteLevel` | Train on the bytes of the words, as GPT-2 does. All 256 bytes are tokens. |
+
+For a tokenizer like the one of GPT-2:
+
+```smalltalk
+tokenizer := TokTokenizer new
+	preTokenizer: TokPreTokenizer gpt2;
+	decoder: TokByteLevelDecoder new;
+	yourself.
+(TokBPETrainer new beByteLevel; vocabularySize: 1000; yourself)
+	train: tokenizer onFiles: #( 'corpus.txt' ).
+```
+
+As in the Python library, a pair can be joined twice when a join makes it again in
+other words. The list of merges then has it twice.
+
+### WordPiece
+
+`TokWordPieceTrainer` trains a BPE whose tokens inside a word start with `##`, and keeps
+its vocabulary for a `TokWordPiece` model. It has the options of BPE. `unknown:` names
+the token for a word that the vocabulary cannot write, `[UNK]` at first; give it as a
+special token. `longestWord:` is the most characters of a word that the model cuts.
+
+### Unigram
+
+`TokUnigramTrainer` starts with the characters and the frequent substrings of the
+words. It then gives each piece the probability that the words need, and drops the
+pieces that matter least, until the vocabulary has its size.
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `unknown:` | The token for what the pieces cannot write. | none |
+| `initialAlphabet:` | Characters to keep even when the texts do not have them. | none |
+| `maxPieceLength:` | The most characters of a piece. | 16 |
+| `seedSize:` | How many substrings to start with. | 1,000,000 |
+| `shrinkingFactor:` | The part of the pieces kept at each step. | 0.75 |
+| `subIterations:` | How many times the probabilities are computed at each step. | 2 |
+
+The vocabulary must have room for every character of the texts. When it has not, the
+training signals a `TokError`.
+
+## Progress, and how to stop
+
+Each trainer has a `TokTrainingProgress`. Each stage of the work, such as counting the
+words or computing the merges, shows as a bar in the Pharo window. A block can also
+get each step:
+
+```smalltalk
+trainer progress whenStepDo: [ :stage :current :total |
+	Transcript show: stage; show: ' '; show: current printString; cr ].
+```
+
+`trainer progress stop`, sent from any process, stops the training at its next step
+with `TokTrainingStopped`. The tokenizer keeps the model that it had, and the trainer
+can train again:
+
+```smalltalk
+process := [ trainer train: tokenizer onFiles: files ] fork.
+"later, from another process"
+trainer progress stop.
+```
+
+## What is different from the Python library
+
+- The texts of a training are read in the order given, by one process. The Python
+  library reads them with several threads; its result does not depend on them.
+- When `limitAlphabet:` drops characters seen as often as characters it keeps, the
+  Python library chooses among them in the order of a hash map, which changes from one
+  run to the next. This library drops those of the lowest code points first.
+- Unigram gives the characters that the texts lack, but that `initialAlphabet:` asks
+  for, scores that differ by a small step from one to the next. The Python library
+  gives them in the order of a hash set, which changes from one run to the next. This
+  library gives them in the order of their code points.
+- On a corpus without words, the Unigram trainer of the Python library stops with a
+  panic. This library answers a model without pieces.
+
+The trainers of the Python library are about 4,900 lines of Rust with their tests.
+Those of this library translate them, and keep their notice: they come from
+`tokenizers` 1.0.1 (commit 45b5067c), under the Apache License 2.0. The tests of the
+reference trainers are ported, with their inputs and expected answers, in
+`Tokenizers-Training-Tests`.
+
+## Speed
+
+A BPE training of 32,000 tokens on 100 MB of text takes about 10 seconds in one image,
+after the words are counted. [Speed and memory](speed.md) gives the numbers next to
+the reference, and the two designs that were measured.
