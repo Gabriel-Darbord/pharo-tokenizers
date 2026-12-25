@@ -18,7 +18,9 @@ Class {
 		'name',
 		'problems',
 		'notes',
-		'texts'
+		'texts',
+		'tokenizer',
+		'target'
 	],
 	#category : 'Tokenizers-Comparison',
 	#package : 'Tokenizers-Comparison'
@@ -71,16 +73,10 @@ TokWrittenComparison class >> textsIn: aFileReferenceOrString [
 ]
 
 { #category : 'running' }
-TokWrittenComparison >> check: aTokenizer version: aString numbers: ids in: aFolder [
+TokWrittenComparison >> check: aTokenizer contents: contents version: aString numbers: ids in: aFolder [
+	"Write the contents as the file of the version, read it again, write it again, and encode the texts with it."
 
-	| contents file again different |
-	contents := [ aTokenizer fileStringOfVersion: aString pretty: true ]
-		            on: TokFileError
-		            do: [ :error |
-				            notes add: ('no file of version {1}: {2}' format: {
-							             aString.
-							             error messageText }).
-				            ^ self ].
+	| file again different |
 	file := aFolder / (aString , '.json').
 	file
 		ensureDelete;
@@ -99,6 +95,25 @@ TokWrittenComparison >> check: aTokenizer version: aString numbers: ids in: aFol
 			problems add: ('the file of version {1} gives other numbers for {2} texts' format: {
 						 aString.
 						 different }) ]
+]
+
+{ #category : 'running' }
+TokWrittenComparison >> check: aTokenizer version: aString numbers: ids in: aFolder [
+
+	| contents |
+	contents := [ aTokenizer fileStringOfVersion: aString pretty: true ]
+		            on: TokFileError
+		            do: [ :error |
+				            notes add: ('no file of version {1}: {2}' format: {
+							             aString.
+							             error messageText }).
+				            ^ self ].
+	self
+		check: aTokenizer
+		contents: contents
+		version: aString
+		numbers: ids
+		in: aFolder
 ]
 
 { #category : 'testing' }
@@ -122,9 +137,10 @@ TokWrittenComparison >> problems [
 
 { #category : 'running' }
 TokWrittenComparison >> readTokenizer [
-	"The tokenizer of the model, or of the encoding of tiktoken when no model has this name."
+	"The tokenizer that was given, or that of the model, or that of the encoding of tiktoken when no model has this name."
 
 	| file |
+	tokenizer ifNotNil: [ ^ tokenizer ].
 	file := folder / 'models' / name / 'tokenizer.json'.
 	^ file exists
 		  ifTrue: [ TokTokenizer fromFile: file ]
@@ -143,28 +159,28 @@ TokWrittenComparison >> report [
 { #category : 'running' }
 TokWrittenComparison >> run [
 
-	| tokenizer target ids |
-	tokenizer := [ self readTokenizer ]
-		             on: TokFileError
-		             do: [ :error |
-				             notes add: 'the library does not read the file: ' , error messageText.
-				             ^ self ].
-	ids := [ texts collect: [ :each | (tokenizer encode: each) ids asArray ] ]
+	| checked folderOfFiles ids |
+	checked := [ self readTokenizer ]
+		           on: TokFileError
+		           do: [ :error |
+				           notes add: 'the library does not read the file: ' , error messageText.
+				           ^ self ].
+	ids := [ texts collect: [ :each | (checked encode: each) ids asArray ] ]
 		       on: TokError
 		       do: [ :error |
 				       notes add: 'the library does not encode all the texts: ' , error messageText.
 				       ^ self ].
-	target := folder / 'written' / name.
-	target ensureCreateDirectory.
-	(target / 'ids.jsonl')
+	folderOfFiles := self target.
+	folderOfFiles ensureCreateDirectory.
+	(folderOfFiles / 'ids.jsonl')
 		ensureDelete;
 		writeStreamDo: [ :out | ids do: [ :each | out nextPutAll: (TokJSONWriter stringOf: each) ] separatedBy: [ out lf ] ].
 	#( '2.0' '1.0' ) do: [ :version |
 			self
-				check: tokenizer
+				check: checked
 				version: version
 				numbers: ids
-				in: target ]
+				in: folderOfFiles ]
 ]
 
 { #category : 'initialization' }
@@ -175,4 +191,24 @@ TokWrittenComparison >> setFolder: aFileReference name: aString texts: anArray [
 	texts := anArray.
 	problems := OrderedCollection new.
 	notes := OrderedCollection new
+]
+
+{ #category : 'accessing' }
+TokWrittenComparison >> target [
+	"The folder of the written files and of the numbers."
+
+	^ target ifNil: [ folder / 'written' / name ]
+]
+
+{ #category : 'accessing' }
+TokWrittenComparison >> target: aFileReference [
+
+	target := aFileReference
+]
+
+{ #category : 'accessing' }
+TokWrittenComparison >> tokenizer: aTokenizer [
+	"Check aTokenizer, and not the file of a model."
+
+	tokenizer := aTokenizer
 ]

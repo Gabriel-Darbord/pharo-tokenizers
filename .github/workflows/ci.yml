@@ -67,8 +67,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TOKENIZERS_COMPARISON: ${{ github.workspace }}/reference-files
         timeout-minutes: 45
-      # The test above wrote tokenizer files: the Python libraries must read them
-      # and give the same numbers.
+      # The tests above wrote tokenizer files, and trained tokenizers: the Python
+      # libraries must read them and give the same numbers.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: ${{ !cancelled() }}
         with:
@@ -80,6 +80,7 @@ jobs:
             python -m venv "$RUNNER_TEMP/python-$version"
             "$RUNNER_TEMP/python-$version/bin/pip" install --quiet --requirement "comparison/requirements-$version.txt"
             "$RUNNER_TEMP/python-$version/bin/python" comparison/written.py reference-files
+            "$RUNNER_TEMP/python-$version/bin/python" comparison/written.py reference-files training/written
           done
 
   # The one check to require: it passes when every job above passed, or was

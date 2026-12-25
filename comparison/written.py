@@ -1,6 +1,6 @@
 """Check that the Python library reads the files that the Pharo library writes.
 
-    python3 comparison/written.py FOLDER
+    python3 comparison/written.py FOLDER [SUBFOLDER]
 
 Run it once with tokenizers 1.0.1 and once with tokenizers 0.23.2, after the
 test TokComparisonTest>>testWrittenFiles. That test writes, for each model,
@@ -16,6 +16,11 @@ these. Version 0.23.2 reads only version 1.0.
 
 An encoding of tiktoken has no tokenizer.json: its numbers come from tiktoken
 when it is installed, and else from the Pharo library.
+
+With SUBFOLDER, the files are in FOLDER/SUBFOLDER/NAME. TokTrainingComparison
+writes the tokenizers that the Pharo library trains into training/written: these
+have no original file, so the Python library must give the numbers of the Pharo
+library. check_trained says which differences are explained.
 
 When this version does not read the original file, as 0.23.2 with a file of
 version 2.0, nothing is compared: the line only says what it gives. The
@@ -58,9 +63,69 @@ def tiktoken_numbers(folder, name, texts):
     return [encoding.encode(text, allowed_special="all") for text in texts]
 
 
-def check(folder, name, texts):
+def byte_characters():
+    """The character that a byte-level model writes for each byte, as GPT-2 does."""
+    kept = list(range(ord("!"), ord("~") + 1)) + list(range(ord("\xa1"), ord("\xac") + 1)) + list(range(ord("\xae"), ord("\xff") + 1))
+    characters = {}
+    extra = 0
+    for byte in range(256):
+        if byte in kept:
+            characters[byte] = chr(byte)
+        else:
+            characters[byte] = chr(256 + extra)
+            extra += 1
+    return characters
+
+
+def bytes_without_token(path):
+    """The bytes that a byte-level BPE has no token for, or an empty set."""
+    contents = json.loads(path.read_text())
+    model = contents.get("model") or {}
+    steps = json.dumps([contents.get("pre_tokenizer"), contents.get("decoder")])
+    if model.get("type") != "BPE" or not (model.get("byte_level") or '"ByteLevel"' in steps):
+        return set()
+    return {byte for byte, character in byte_characters().items() if character not in model["vocab"]}
+
+
+def check_trained(written, texts):
+    """A trained tokenizer has no original file: the Python library must give the numbers of the
+    Pharo library. 1.0.1 may differ for a text with a byte that a byte-level BPE has no token
+    for: docs/comparison.md explains why. 0.23.2 has older tables of characters, and differs for
+    texts with newer characters: its numbers are only counted."""
+    name = written.name
+    pharo = [json.loads(line) for line in (written / "ids.jsonl").read_text().splitlines()]
+    lines = []
+    wrong = False
+    for file in FILES:
+        if not (written / file).exists():
+            continue
+        try:
+            answer = numbers(load(written / file), texts)
+        except BaseException as error:  # A panic of the library is not an Exception.
+            lines.append(f"{name}/{file}: problem: not read: {error}")
+            wrong = True
+            continue
+        others = [i for i, (a, b) in enumerate(zip(answer, pharo)) if a != b]
+        line = f"{name}/{file}: {len(texts)} texts, {len(others)} with other numbers than the Pharo library"
+        if IS_NEW:
+            missing = bytes_without_token(written / file)
+            explained = [i for i in others if missing & set(texts[i].encode("utf-8"))]
+            if explained:
+                line += f", {len(explained)} of them with a byte that has no token"
+            if len(explained) < len(others):
+                line += ": problem"
+                wrong = True
+        elif others:
+            line += ", which have characters newer than the tables of 0.23.2"
+        lines.append(line)
+    return lines, wrong
+
+
+def check(folder, written, texts):
     """Answer the lines to print and whether there is a problem."""
-    written = folder / "written" / name
+    if written.parent != folder / "written":
+        return check_trained(written, texts)
+    name = written.name
     pharo = [json.loads(line) for line in (written / "ids.jsonl").read_text().splitlines()]
     model = folder / "models" / name / "tokenizer.json"
     if model.exists():
@@ -102,14 +167,15 @@ def check(folder, name, texts):
 
 def main():
     folder = pathlib.Path(sys.argv[1])
+    subfolder = folder / (sys.argv[2] if len(sys.argv) > 2 else "written")
     texts = json.loads((folder / "texts" / "texts.json").read_text())[0:10000:2]
-    names = sorted(each.name for each in (folder / "written").iterdir() if (each / "ids.jsonl").exists())
-    if not names:
-        print("No written file: run TokComparisonTest>>testWrittenFiles first.")
+    written = sorted(each for each in subfolder.iterdir() if (each / "ids.jsonl").exists()) if subfolder.is_dir() else []
+    if not written:
+        print("No written file in", subfolder, ": run the tests of TokComparisonTest first.")
         sys.exit(1)
     wrong = False
-    for name in names:
-        lines, problem = check(folder, name, texts)
+    for each in written:
+        lines, problem = check(folder, each, texts)
         for line in lines:
             print(f"{VERSION} {line}")
         wrong = wrong or problem

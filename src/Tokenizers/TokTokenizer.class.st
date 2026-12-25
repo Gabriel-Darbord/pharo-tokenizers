@@ -492,6 +492,14 @@ TokTokenizer >> model [
 	^ model
 ]
 
+{ #category : 'initialization' }
+TokTokenizer >> model: aModel [
+	"Put another model in place of mine, as a training does. Set it before adding tokens: the model says which numbers they have."
+
+	model := aModel.
+	spaces := nil
+]
+
 { #category : 'writing' }
 TokTokenizer >> modelNode [
 	"The model, with the added tokens that are not in its vocabulary when their numbers do not follow it."

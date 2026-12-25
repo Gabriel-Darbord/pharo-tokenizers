@@ -181,7 +181,7 @@ TokJSONWriter >> open: aCharacter [
 
 { #category : 'private' }
 TokJSONWriter >> readableSpellingOf: aFloat [
-	"The shortest spelling, when TokJSONReader reads it back as aFloat. That reader does as the reference, and can land one step away from the nearest float. Then, as tokenizers does, I try the spellings d.ddde-x with more and more digits."
+	"The shortest spelling, when TokJSONReader reads it back as aFloat. That reader does as the reference, and can land one step away from the nearest float. Then, as tokenizers does, I try the spellings d.ddde-x with more and more digits. When none of these reads back, as with some scores of a training, tokenizers writes the shortest spelling, and the score changes when the file is read. I try spellings of 18 and 19 digits instead, which its reader reads back as the same number."
 
 	| spelling |
 	spelling := self spellingOf: aFloat.
@@ -189,6 +189,8 @@ TokJSONWriter >> readableSpellingOf: aFloat [
 	0 to: 17 do: [ :precision |
 			spelling := self spellingOf: aFloat precision: precision.
 			(self reads: spelling as: aFloat) ifTrue: [ ^ spelling ] ].
+	17 to: 18 do: [ :precision |
+		(self spellingsOf: aFloat precision: precision) detect: [ :each | self reads: each as: aFloat ] ifFound: [ :each | ^ each ] ].
 	^ TokFileError signal: ('No spelling of the number {1} reads back as the same number.' format: { aFloat printString })
 ]
 
@@ -263,6 +265,31 @@ TokJSONWriter >> spellingOf: aFloat precision: anInteger [
 			  out
 				  nextPut: $e;
 				  print: exponent ]
+]
+
+{ #category : 'private' }
+TokJSONWriter >> spellingsOf: aFloat precision: anInteger [
+	"Spellings d.ddde-x with anInteger digits after the point, whose last digits are near those of aFloat, the nearest first."
+
+	| fraction exponent digits |
+	fraction := aFloat abs asTrueFraction.
+	exponent := (aFloat abs log: 10) floor.
+	digits := (fraction * (10 raisedTo: anInteger - exponent)) rounded.
+	^ ((0 to: 64) inject: OrderedCollection new into: [ :spellings :offset |
+			   spellings
+				   add: digits + offset;
+				   add: digits - offset;
+				   yourself ]) collect: [ :each |
+			  String streamContents: [ :out |
+					  | printed |
+					  printed := each printString.
+					  aFloat signBit = 1 ifTrue: [ out nextPut: $- ].
+					  out
+						  nextPut: printed first;
+						  nextPut: $.;
+						  nextPutAll: printed allButFirst;
+						  nextPut: $e;
+						  print: exponent + printed size - 1 - anInteger ] ]
 ]
 
 { #category : 'writing' }
