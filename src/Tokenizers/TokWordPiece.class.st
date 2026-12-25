@@ -17,7 +17,8 @@ Class {
 		'prefix',
 		'prefixNode',
 		'unknownId',
-		'longestWord'
+		'longestWord',
+		'unknown'
 	],
 	#category : 'Tokenizers-Models',
 	#package : 'Tokenizers',
@@ -35,6 +36,23 @@ TokWordPiece class >> vocabulary: aVocabulary unknown: aString prefix: anotherSt
 		  longestWord: anIntegerOrNil
 ]
 
+{ #category : 'writing' }
+TokWordPiece >> fileNode [
+
+	^ self nodeOfType: 'WordPiece' with: {
+			  ('unk_token' -> unknown).
+			  ('continuing_subword_prefix' -> prefix).
+			  ('max_input_chars_per_word' -> longestWord).
+			  ('vocab' -> self fileVocabulary) }
+]
+
+{ #category : 'accessing' }
+TokWordPiece >> longestWord [
+	"A word of more characters is unknown. Nil for no limit."
+
+	^ longestWord
+]
+
 { #category : 'accessing' }
 TokWordPiece >> prefix [
 
@@ -46,6 +64,7 @@ TokWordPiece >> setVocabulary: aVocabulary unknown: aString prefix: anotherStrin
 
 	| codes |
 	vocabulary := aVocabulary.
+	unknown := aString.
 	unknownId := vocabulary idOf: aString.
 	prefix := anotherString.
 	longestWord := anIntegerOrNil.
@@ -78,6 +97,13 @@ TokWordPiece >> tokensOf: codes from: start to: stop [
 			list add: id from: first - start + 1 to: last - start + 1.
 			first := last + 1 ].
 	^ list
+]
+
+{ #category : 'accessing' }
+TokWordPiece >> unknown [
+	"The token for a word that I cannot cut."
+
+	^ unknown
 ]
 
 { #category : 'private' }

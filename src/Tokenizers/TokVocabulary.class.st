@@ -272,6 +272,13 @@ TokVocabulary >> stringsOutsideAlphabetDo: aBlock [
 ]
 
 { #category : 'accessing' }
+TokVocabulary >> table [
+	"A TokStringTable of my tokens, in the order in which I got them."
+
+	^ table
+]
+
+{ #category : 'accessing' }
 TokVocabulary >> tokenOf: anId [
 	"Answer nil when no token has this number."
 

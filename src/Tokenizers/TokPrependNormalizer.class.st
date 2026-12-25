@@ -18,6 +18,12 @@ TokPrependNormalizer class >> prefix: aString [
 	^ self new setPrefix: aString
 ]
 
+{ #category : 'writing' }
+TokPrependNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Prepend' with: { 'prepend' -> (TokText codes: codes) asString }
+]
+
 { #category : 'normalizing' }
 TokPrependNormalizer >> normalize: aText [
 

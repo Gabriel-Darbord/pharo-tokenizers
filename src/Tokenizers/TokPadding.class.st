@@ -44,6 +44,18 @@ TokPadding >> direction: aSymbol [
 	direction := aSymbol asSymbol
 ]
 
+{ #category : 'writing' }
+TokPadding >> fileNode [
+
+	^ OrderedDictionary newFrom: {
+			  ('strategy' -> (length ifNil: [ 'BatchLongest' ] ifNotNil: [ OrderedDictionary newFrom: { ('Fixed' -> length) } ])).
+			  ('direction' -> direction asString).
+			  ('pad_to_multiple_of' -> multiple).
+			  ('pad_id' -> id).
+			  ('pad_type_id' -> typeId).
+			  ('pad_token' -> token) }
+]
+
 { #category : 'accessing' }
 TokPadding >> id [
 

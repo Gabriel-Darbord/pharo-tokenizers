@@ -14,3 +14,9 @@ TokFuseDecoder >> decodeTokens: anArray [
 
 	^ { (self join: anArray) }
 ]
+
+{ #category : 'writing' }
+TokFuseDecoder >> fileNode [
+
+	^ self nodeOfType: 'Fuse'
+]

@@ -19,6 +19,13 @@ TokFileMerges class >> readFrom: aJSONReader [
 	^ self new readFrom: aJSONReader
 ]
 
+{ #category : 'instance creation' }
+TokFileMerges class >> strings: aStringTable [
+	"The merges of a model, for a file to write: the two sides of each merge one after the other."
+
+	^ self new setStrings: aStringTable
+]
+
 { #category : 'private' }
 TokFileMerges >> addMerge: source from: start to: stop [
 
@@ -67,9 +74,29 @@ TokFileMerges >> readFrom: aJSONReader [
 	^ strings
 ]
 
+{ #category : 'initialization' }
+TokFileMerges >> setStrings: aStringTable [
+
+	strings := aStringTable
+]
+
 { #category : 'private' }
 TokFileMerges >> signalMerge: source from: start to: stop [
 
 	TokFileError signal: ('BPE: the merge {1} is not two tokens with a space between them.' format:
 			 { (TokUTF8 stringFrom: source from: start to: stop) printString })
+]
+
+{ #category : 'writing' }
+TokFileMerges >> writeJSONOn: aWriter [
+	"Each merge is a list of two tokens, as files write it since tokenizers 0.20."
+
+	aWriter beginArray.
+	1 to: strings size by: 2 do: [ :i |
+			aWriter
+				beginArray;
+				writeString: (strings stringAt: i);
+				writeString: (strings stringAt: i + 1);
+				endArray ].
+	aWriter endArray
 ]

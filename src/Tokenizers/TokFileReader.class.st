@@ -3,7 +3,7 @@ I read a tokenizer.json and answer the TokTokenizer that it describes.
 
 	(TokFileReader on: aByteArray) tokenizer
 
-I read each kind of step that the version 1.0.0 of the Python library knows. For anything else, I signal a TokFileError that names it: a step that is left out in silence would give wrong numbers.
+I read each kind of step that the version 1.0.1 of the Python library knows. For anything else, I signal a TokFileError that names it: a step that is left out in silence would give wrong numbers.
 
 TokFileUpgrade first gives an older file the form of version 2.0, so I know only this one. To read one more kind of step, add its name and the selector that reads it to a method of the protocol 'steps'.
 "
@@ -36,6 +36,7 @@ TokFileReader >> addedTokens [
 				  isSingleWord: (node booleanAt: 'single_word');
 				  takesLeft: (node booleanAt: 'lstrip');
 				  takesRight: (node booleanAt: 'rstrip');
+				  isControl: (node booleanAt: 'control' default: false);
 				  yourself ]
 ]
 
@@ -115,7 +116,7 @@ TokFileReader >> delimiterSplitFrom: aNode [
 	| delimiter |
 	delimiter := aNode stringAt: 'delimiter'.
 	delimiter ifEmpty: [ aNode signal: 'the delimiter is empty' ].
-	^ TokSplitPreTokenizer pattern: (TokPattern string: (delimiter first: 1)) behavior: #Removed
+	^ TokPreTokenizer delimiter: delimiter first
 ]
 
 { #category : 'pre-tokenizers' }
@@ -333,6 +334,8 @@ TokFileReader >> tokenizer [
 		trimmer:
 			((root nodeOrNilAt: 'offset_trimmer') ifNotNil: [ :node |
 					 TokOffsetTrimmer addsPrefixSpace: (node booleanAt: 'add_prefix_space') ]).
+	(root nodeOrNilAt: 'role_to_token') ifNotNil: [ :node |
+		node keysDo: [ :role | tokenizer role: role token: (node stringAt: role) ] ].
 	(root nodeOrNilAt: 'post_processor') ifNotNil: [ :node | tokenizer template: (self templateFrom: node) ].
 	^ tokenizer
 ]

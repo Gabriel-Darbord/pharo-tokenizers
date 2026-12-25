@@ -25,6 +25,12 @@ TokLowercaseNormalizer >> change: aText from: first with: lowercase [
 	^ builder text
 ]
 
+{ #category : 'writing' }
+TokLowercaseNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Lowercase'
+]
+
 { #category : 'normalizing' }
 TokLowercaseNormalizer >> normalize: aText [
 

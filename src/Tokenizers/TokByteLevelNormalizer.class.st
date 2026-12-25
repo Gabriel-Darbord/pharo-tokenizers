@@ -9,6 +9,12 @@ Class {
 	#tag : 'Normalizers'
 }
 
+{ #category : 'writing' }
+TokByteLevelNormalizer >> fileNode [
+
+	^ self nodeOfType: 'ByteLevel'
+]
+
 { #category : 'normalizing' }
 TokByteLevelNormalizer >> normalize: aText [
 

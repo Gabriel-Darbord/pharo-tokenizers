@@ -27,6 +27,7 @@ jobs:
             reference-files/models
             reference-files/encodings
             reference-files/reference
+            reference-files/texts
           key: references-${{ hashFiles('comparison/**') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -42,4 +43,5 @@ jobs:
             reference-files/models
             reference-files/encodings
             reference-files/reference
+            reference-files/texts
           retention-days: 1

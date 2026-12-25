@@ -43,6 +43,45 @@ TokTemplate >> countAddedTo: aNumberOfTexts [
 	^ (self piecesFor: aNumberOfTexts) sumNumbers: [ :each | each ids size ]
 ]
 
+{ #category : 'writing' }
+TokTemplate >> fileNode [
+	"A TemplateProcessing, or nil when I am plain. Tokens next to each other that have the same type are one piece."
+
+	self isPlain ifTrue: [ ^ nil ].
+	^ self nodeOfType: 'TemplateProcessing' with: {
+			  ('single' -> (self nodesOf: single)).
+			  ('pair' -> (self nodesOf: pair)) }
+]
+
+{ #category : 'testing' }
+TokTemplate >> isPlain [
+	"Whether I add no token, and give the second text the type 1."
+
+	^ single size = 1 and: [
+			  (single first isSequence: 0 typeId: 0) and: [
+				  pair size = 2 and: [ (pair first isSequence: 0 typeId: 0) and: [ pair second isSequence: 1 typeId: 1 ] ] ] ]
+]
+
+{ #category : 'writing' }
+TokTemplate >> nodesOf: pieces [
+	"Consecutive special tokens of the same type form one piece, as the Python library writes them."
+
+	| groups |
+	groups := OrderedCollection new.
+	pieces do: [ :each |
+			(each sequence isNil and: [ groups isNotEmpty and: [ groups last sequence isNil and: [ groups last typeId = each typeId ] ] ])
+				ifTrue: [ groups addLast: (TokTemplatePiece ids: groups removeLast ids asArray , each ids asArray typeId: each typeId) ]
+				ifFalse: [ groups add: each ] ].
+	^ groups collect: [ :each | each fileNode ] as: Array
+]
+
+{ #category : 'accessing' }
+TokTemplate >> pair [
+	"The pieces for two texts."
+
+	^ pair
+]
+
 { #category : 'accessing' }
 TokTemplate >> piecesFor: aNumberOfTexts [
 
@@ -56,4 +95,11 @@ TokTemplate >> setSingle: anArray pair: anotherArray [
 
 	single := anArray.
 	pair := anotherArray
+]
+
+{ #category : 'accessing' }
+TokTemplate >> single [
+	"The pieces for one text."
+
+	^ single
 ]

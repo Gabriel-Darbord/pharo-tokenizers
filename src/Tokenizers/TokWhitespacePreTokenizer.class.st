@@ -11,6 +11,12 @@ Class {
 	#tag : 'PreTokenizers'
 }
 
+{ #category : 'writing' }
+TokWhitespacePreTokenizer >> fileNode [
+
+	^ self nodeOfType: 'Whitespace'
+]
+
 { #category : 'splitting' }
 TokWhitespacePreTokenizer >> split: aText from: start to: stop do: aBlock [
 

@@ -18,6 +18,12 @@ TokStringPattern class >> string: aString [
 	^ self new setCodes: (TokText on: aString) codes
 ]
 
+{ #category : 'writing' }
+TokStringPattern >> fileNode [
+
+	^ OrderedDictionary newFrom: { ('String' -> self string) }
+]
+
 { #category : 'private' }
 TokStringPattern >> matches: text at: anIndex [
 
@@ -46,4 +52,10 @@ TokStringPattern >> matchesIn: text from: start to: stop do: aBlock [
 TokStringPattern >> setCodes: aWordArray [
 
 	codes := aWordArray
+]
+
+{ #category : 'accessing' }
+TokStringPattern >> string [
+
+	^ (TokText codes: codes) asString
 ]

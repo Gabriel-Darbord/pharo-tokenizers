@@ -18,6 +18,13 @@ TokSequencePreTokenizer class >> withAll: aCollection [
 	^ self new setSteps: aCollection asArray
 ]
 
+{ #category : 'writing' }
+TokSequencePreTokenizer >> fileNode [
+
+	^ spelling ifNil: [
+		  self nodeOfType: 'Sequence' with: { ('pretokenizers' -> (steps collect: [ :each | each fileNode ] as: Array)) } ]
+]
+
 { #category : 'testing' }
 TokSequencePreTokenizer >> isSequence [
 

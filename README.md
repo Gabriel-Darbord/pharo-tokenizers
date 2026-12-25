@@ -55,7 +55,7 @@ Inspect an encoding to see the text with its tokens in colours.
 
 ## What it does
 
-- Reads every type of step that `tokenizers` 1.0.0 knows. A type that it does not
+- Reads every type of step that `tokenizers` 1.0.1 knows. A type that it does not
   know is an error that names it, never a wrong number.
 - Encodes one text, a pair, or many texts, with special tokens, a maximum length,
   windows that overlap, and padding.
@@ -63,10 +63,13 @@ Inspect an encoding to see the text with its tokens in colours.
   model must look at it.
 - Counts tokens without building the rest.
 - Decodes numbers into text, all together or one by one while a model writes.
+- Writes a tokenizer as a `tokenizer.json` of version 1.0 or 2.0, which the Python
+  library reads.
+- Builds a tokenizer in Pharo from its steps, and adds tokens to any tokenizer.
 
 ## What it does not do
 
-- It does not train a vocabulary, and does not write files.
+- It does not train a vocabulary.
 - It does not fetch files. You give it the file of your model.
 - It does not know chat templates, which put the messages of a conversation in one
   text.
@@ -79,6 +82,10 @@ Inspect an encoding to see the text with its tokens in colours.
   encoding answer, with places, pairs, lengths and padding.
 - [The files](docs/files.md): the steps that a `tokenizer.json` can have, and what
   is refused.
+- [Building a tokenizer](docs/building.md): the steps of a tokenizer, its model
+  and its template, built in Pharo, and tokens added to it.
+- [Writing files](docs/writing.md): write a tokenizer as a `tokenizer.json`, in
+  the version that the Python library of your choice reads.
 - [OpenAI's files](docs/tiktoken.md): `.tiktoken` vocabularies and their patterns.
 - [Run a model from end to end](docs/embeddings.md): find sentences that mean the
   same, with pharo-onnxruntime.

@@ -1,13 +1,15 @@
 # The files
 
 A `tokenizer.json` describes the steps from a text to its numbers. The library reads
-the versions 1.0 and 2.0 of this format, as `tokenizers` 1.0.0 does.
+the versions 1.0 and 2.0 of this format, as `tokenizers` 1.0.1 does.
 
 ```smalltalk
 TokTokenizer fromFile: 'tokenizer.json'.
 TokTokenizer fromString: aString.
 TokTokenizer fromBytes: aByteArray.
 ```
+
+To write a tokenizer as a file, see [Writing files](writing.md).
 
 ## The steps
 
@@ -50,7 +52,7 @@ is a `TokFileError` when you load the file, and its text says where the problem 
   tokens each time.
 
 An unknown key inside a step, the model, an added token, the truncation or the padding
-is not an error. `tokenizers` 1.0.0 loads such a file and ignores the key, and this
+is not an error. `tokenizers` 1.0.1 loads such a file and ignores the key, and this
 library does the same.
 
 An error while a text is encoded is a `TokError`: for example, a character that has no

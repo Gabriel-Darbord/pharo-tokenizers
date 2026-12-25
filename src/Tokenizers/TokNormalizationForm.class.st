@@ -66,6 +66,12 @@ TokNormalizationForm >> decomposeHangul: aCodePoint into: work [
 	index \\ 28 = 0 ifFalse: [ work add: 16r11A7 + (index \\ 28) class: 0 change: 1 ]
 ]
 
+{ #category : 'writing' }
+TokNormalizationForm >> fileNode [
+
+	^ self nodeOfType: (compatible ifTrue: [ 'NFK' ] ifFalse: [ 'NF' ]) , (composed ifTrue: [ 'C' ] ifFalse: [ 'D' ])
+]
+
 { #category : 'normalizing' }
 TokNormalizationForm >> normalize: aText [
 

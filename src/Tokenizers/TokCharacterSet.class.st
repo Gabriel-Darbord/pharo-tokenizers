@@ -107,6 +107,13 @@ TokCharacterSet >> computeBlock: aCodePoint [
 	^ blocks at: (aCodePoint bitShift: -8) + 1 put: ((first to: first + 255) asArray collect: condition)
 ]
 
+{ #category : 'comparing' }
+TokCharacterSet >> hasSameCodesAs: aCharacterSet [
+	"Whether both sets hold the same characters. I try every code point of Unicode."
+
+	^ (0 to: 16r10FFFF) allSatisfy: [ :code | (self includes: code) = (aCharacterSet includes: code) ]
+]
+
 { #category : 'combining' }
 TokCharacterSet >> ignoringCase [
 	"The set of the characters that are in me, in any case."

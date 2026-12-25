@@ -39,3 +39,13 @@ TokComparisonTest >> testModels [
 	self denyEmpty: (TokComparison namesIn: folder).
 	self assert: (TokComparison runFolder: folder names: (TokComparison namesIn: folder))
 ]
+
+{ #category : 'tests' }
+TokComparisonTest >> testWrittenFiles [
+	"Afterwards, comparison/written.py checks the written files with the Python libraries."
+
+	| folder |
+	folder := self folder.
+	self denyEmpty: (TokWrittenComparison namesIn: folder).
+	self assert: (TokWrittenComparison runFolder: folder names: (TokWrittenComparison namesIn: folder))
+]

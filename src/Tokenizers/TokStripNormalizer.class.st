@@ -19,6 +19,12 @@ TokStripNormalizer class >> left: aBoolean right: anotherBoolean [
 	^ self new setLeft: aBoolean right: anotherBoolean
 ]
 
+{ #category : 'writing' }
+TokStripNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Strip' with: { 'strip_left' -> left. 'strip_right' -> right }
+]
+
 { #category : 'normalizing' }
 TokStripNormalizer >> normalize: aText [
 

@@ -36,6 +36,12 @@ TokByteFallbackDecoder >> decodeTokens: anArray [
 	^ result asArray
 ]
 
+{ #category : 'writing' }
+TokByteFallbackDecoder >> fileNode [
+
+	^ self nodeOfType: 'ByteFallback'
+]
+
 { #category : 'private' }
 TokByteFallbackDecoder >> write: bytes on: aCollection [
 	"Leave bytes empty."
