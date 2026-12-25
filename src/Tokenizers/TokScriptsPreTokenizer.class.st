@@ -9,6 +9,12 @@ Class {
 	#tag : 'PreTokenizers'
 }
 
+{ #category : 'writing' }
+TokScriptsPreTokenizer >> fileNode [
+
+	^ self nodeOfType: 'UnicodeScripts'
+]
+
 { #category : 'splitting' }
 TokScriptsPreTokenizer >> split: aText from: start to: stop do: aBlock [
 	"The Python library loses what stands before the first character that has a script. When no character has one, it loses the whole text, and so do I."

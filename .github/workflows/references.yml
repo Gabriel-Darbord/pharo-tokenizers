@@ -1,7 +1,8 @@
 name: References
 
-# Writes what the Python libraries answer for the texts of the comparison, for
-# the workflows that call it. The files of the models come from their own
+# Writes what the Python libraries answer for the texts of the comparison, and
+# what the trainers of tokenizers 1.0.1 answer for the cases of training, for
+# the workflows that call it. The runner has cargo for the trainers. The files of the models come from their own
 # addresses, at the revisions that comparison/models.json names; none of them
 # is in this repository.
 on:
@@ -27,6 +28,8 @@ jobs:
             reference-files/models
             reference-files/encodings
             reference-files/reference
+            reference-files/texts
+            reference-files/training
           key: references-${{ hashFiles('comparison/**') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -42,4 +45,6 @@ jobs:
             reference-files/models
             reference-files/encodings
             reference-files/reference
+            reference-files/texts
+            reference-files/training
           retention-days: 1

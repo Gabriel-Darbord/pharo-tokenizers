@@ -53,6 +53,16 @@ TokTruncation >> direction: aSymbol [
 	direction := aSymbol asSymbol
 ]
 
+{ #category : 'writing' }
+TokTruncation >> fileNode [
+
+	^ OrderedDictionary newFrom: {
+			  ('direction' -> direction asString).
+			  ('max_length' -> length).
+			  ('strategy' -> strategy asString).
+			  ('stride' -> stride) }
+]
+
 { #category : 'initialization' }
 TokTruncation >> initialize [
 

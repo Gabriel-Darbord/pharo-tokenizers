@@ -13,6 +13,8 @@ that it is a fault of the other one.
 | Steps | one of several | a small file for each type of step and each of its options, made by [`steps.py`](../comparison/steps.py) with the Python library |
 | Refused files | none | files that the Python library does not load |
 | Encodings | all | the `.tiktoken` files of OpenAI |
+| Written files | 5,000 | each file and encoding above that the library reads, written again in the versions 1.0 and 2.0 |
+| Trainings | 5,000 | 89 trainings, each trained by the reference and by this library, then written and read by both versions |
 
 The texts are more than ten thousand, from [`texts.py`](../comparison/texts.py): the
 Universal Declaration of Human Rights in all its languages, source code in Pharo and
@@ -23,17 +25,38 @@ For each text the comparison looks at the numbers, the types, the masks, the pla
 the words, the decoded text, and the parts that a decode stream gives. It also cuts and
 pads texts and pairs with different options, and reads the whole vocabulary.
 
+The trainings are made by [`training.py`](../comparison/training.py): each of the four
+trainers, with its options, on texts in ten languages, source code, emoji, an empty
+text, one word, and words that are all seen as often. For each training the comparison
+looks at:
+
+- the words and their counts, cut by the Python library and by this one;
+- for BPE and WordPiece, the vocabulary, the numbers and the merges, in their order;
+- for WordLevel, the vocabulary and the numbers;
+- for Unigram, the pieces in their order, and each score within one part in a million.
+
+The trained tokenizer is then written in the versions 1.0 and 2.0, and both versions of
+the Python library must give the same numbers with it as this library, on 5,000 texts.
+
 ## Two versions of the Python library
 
-`tokenizers` 1.0.0 is the reference for the numbers, the types, the attention mask, the
-decoded text, and for which files are refused. But an encoding of 1.0.0 has nothing
+`tokenizers` 1.0.1 is the reference for the numbers, the types, the attention mask, the
+decoded text, and for which files are refused. But an encoding of 1.0.1 has nothing
 else: this version gives no places, no words, no other masks and no windows.
 
 For these, the reference is 0.23.2, the last version that has them. The two versions
-do not always give the same numbers. When they differ, this library follows 1.0.0, and
+do not always give the same numbers. When they differ, this library follows 1.0.1, and
 the places of 0.23.2 for this text say nothing.
 
+The comparison used 1.0.0 before 1.0.1. Before the change, both versions answered
+every case of the comparison, and gave the same answers.
+
 `tiktoken` 0.14.0 is the reference for the `.tiktoken` files.
+
+The trainers of 1.0.1 have no Python binding. A small Rust program,
+[`comparison/train`](../comparison/train/src/main.rs), runs them on the words of each
+training, with one thread, three times. The words of BPE and WordPiece go in a map whose
+hash has fixed seeds, and this library takes them in the order of that map.
 
 ## Run it
 
@@ -59,6 +82,33 @@ texts that differ.
 With `--every 10` the script takes one text of ten for the models, and the answers take
 much less room. CI does this.
 
+To check the [files that the library writes](writing.md), write them, and then let each
+version of the Python library read them:
+
+```smalltalk
+TokWrittenComparison runFolder: '/tmp/comparison' names: (TokWrittenComparison namesIn: '/tmp/comparison').
+```
+
+```bash
+/tmp/comparison/python/1.0.1/bin/python comparison/written.py /tmp/comparison
+/tmp/comparison/python/0.23.2/bin/python comparison/written.py /tmp/comparison
+```
+
+To check the trainings after `references.sh`:
+
+```smalltalk
+TokTrainingComparison runFolder: '/tmp/comparison'.
+```
+
+```bash
+/tmp/comparison/python/1.0.1/bin/python comparison/written.py /tmp/comparison training/written
+/tmp/comparison/python/0.23.2/bin/python comparison/written.py /tmp/comparison training/written
+```
+
+Three faults are planted in the tests of `TokComparisonTest`, and each one must be found:
+another order of equal pairs, a count with one more, and a character escaped as another
+one in a written file.
+
 ## Known differences
 
 Here Python is wrong, or older. The report counts each of these cases under its
@@ -68,11 +118,11 @@ for both.
 
 ### Older tables of characters in 0.23.2
 
-A character that is new in Unicode is a letter, a mark or a punctuation sign for 1.0.0,
+A character that is new in Unicode is a letter, a mark or a punctuation sign for 1.0.1,
 and nothing for 0.23.2. The names of these reasons in the report:
 
 - `other numbers in 0.23.2`. The file of `bert-base-uncased` cuts at punctuation. For
-  `a᭽b`, with the punctuation sign U+1B7D of Unicode 14, 1.0.0 gives
+  `a᭽b`, with the punctuation sign U+1B7D of Unicode 14, 1.0.1 gives
   `a`, `[UNK]` and `b`, and 0.23.2 gives one `[UNK]`.
 - `words not cut by 0.23.2 at punctuation that is too new for it`. The same text with the
   model of the file `step-splitter-bert`, which has a token for each byte. The numbers
@@ -101,20 +151,45 @@ and nothing for 0.23.2. The names of these reasons in the report:
 
 ### Classes such as `[[:alpha:]]` in 0.23.2
 
-- `words of 0.23.2, where a class as [:alpha:] has all characters of Unicode`. In 1.0.0
+- `words of 0.23.2, where a class as [:alpha:] has all characters of Unicode`. In 1.0.1
   and here, such a class holds only characters of ASCII. The file
   `step-splitter-regex-posix` cuts `你好` into two words here, and 0.23.2 keeps one word.
   The numbers do not show it, because each byte is a token. The file
   `step-v2-splitter-regex-posix` has the same expression, and its numbers show where a
-  word ends. They are the same here and in 1.0.0.
+  word ends. They are the same here and in 1.0.1.
 
-### A crash in 1.0.0
+### A crash in 1.0.1
 
-- `crash of the decoder Strip in 1.0.0`. The decoder `Strip` takes away a character at the
+- `crash of the decoder Strip in 1.0.1`. The decoder `Strip` takes away a character at the
   start and at the end of a text, some number of times. When the text has fewer characters
-  than that, 1.0.0 stops with `slice index starts at 1 but ends at 0`. The file
+  than that, 1.0.1 stops with `slice index starts at 1 but ends at 0`. The file
   `step-decoder-strip` takes up to two `a` at the start and one at the end, and crashes for
   the text `a`. This library answers what is left, here nothing.
+
+### Trainings that change from one run to the next
+
+The report gives these trainings a note, and compares what does not change:
+
+- `limit_alphabet` keeps the most frequent characters. Among characters seen as often,
+  1.0.1 keeps some in the order of a hash map, which changes from one run to the next.
+  This library drops those of the lowest code points. When the two alphabets differ by
+  such characters, the comparison trains again with the alphabet of the reference, and
+  then needs the same vocabulary and merges.
+- Unigram gives the characters that the initial alphabet asks for, but that the texts
+  lack, scores that grow by a small step. 1.0.1 gives them in the order of a hash set.
+  Pieces whose scores differ by less than one part in a million can also come in any
+  order. The comparison checks these pieces as a set.
+- On a corpus without words, the Unigram trainer of 1.0.1 stops with a panic: `index out
+  of bounds`. This library answers a model without pieces.
+
+### Bytes without a token in 1.0.1
+
+- `with a byte that has no token`. 1.0.1 has a short way for a character of a
+  byte-level `BPE`: when the bytes of the character always join into one token, it takes
+  that token at once. When the vocabulary has no token for one of the bytes, 1.0.1
+  gives other numbers than the merges do. With the trained file `udhr-ten-bpe-3`, the text
+  `ры` is `38 85` in 1.0.1, and `121` in 0.23.2 and here. The encodings of this library do
+  not change, so it keeps the answer of the merges. `written.py` explains each such text.
 
 ### Not in the report
 
@@ -124,24 +199,24 @@ The comparison goes around these:
   windows then miss the rest of the text. This library gives all of the windows. The
   scripts ask 0.23.2 for the whole text first, and cut it after that.
 - When 0.23.2 cuts an encoding, it forgets from which text a token is.
-- `get_vocab()` of 1.0.0 lists some added tokens under a second spelling, which
+- `get_vocab()` of 1.0.1 lists some added tokens under a second spelling, which
   `token_to_id()` does not know.
-- In 0.23.2, `\Z` matches before the last line end of a text only. In 1.0.0 and here it
+- In 0.23.2, `\Z` matches before the last line end of a text only. In 1.0.1 and here it
   matches before all the line ends at the end. The file `step-splitter-last-lines`
-  compares this with 1.0.0.
+  compares this with 1.0.1.
 - An expression with a repetition of something that can be empty, such as `(a*|b)+`, can
-  match in two ways in 1.0.0, because it has two engines, and the rest of the expression
+  match in two ways in 1.0.1, because it has two engines, and the rest of the expression
   decides which one runs. No file of the comparison has such an expression.
-- In a lookaround, `^` matches at the end of a text that ends with a line end. In 1.0.0 it
+- In a lookaround, `^` matches at the end of a text that ends with a line end. In 1.0.1 it
   does not when it stands between two parts such as `\B`, `\Z` or another lookaround. For the
   text `a` and a line end, `\n(?!\B^)` finds nothing, and `\n(?!\B^\B)` finds the line end,
   although `\B` is true there. Here both find nothing.
 - A lookbehind that can have several lengths, and that has a part such as `\b` in it, tries
-  only one length in 1.0.0, or is refused. In ` ab`, `(?<=\b.|\b..)` finds the places after
+  only one length in 1.0.1, or is refused. In ` ab`, `(?<=\b.|\b..)` finds the places after
   `a` and after `b`, and `(?<=\b.{1,2})` finds only the second one, although it means the
   same. Here both find both.
-- 1.0.0 refuses a `BPE` whose prefix and suffix have more than 60 bytes together. 0.23.2
+- 1.0.1 refuses a `BPE` whose prefix and suffix have more than 60 bytes together. 0.23.2
   and this library read it.
 - With a stride that is not smaller than the number of tokens that are left for the text,
-  1.0.0 cuts and says nothing, because it gives only the first window. 0.23.2 and this
+  1.0.1 cuts and says nothing, because it gives only the first window. 0.23.2 and this
   library signal an error, because the windows would never reach the end of the text.

@@ -80,6 +80,15 @@ TokUnigram >> extend: position in: codes offset: offset limit: length best: best
 				ids: ids ]
 ]
 
+{ #category : 'writing' }
+TokUnigram >> fileNode [
+
+	^ self nodeOfType: 'Unigram' with: {
+			  ('unk_id' -> unknownId).
+			  ('vocab' -> (TokFileVocabulary strings: vocabulary table scores: scores)).
+			  ('byte_fallback' -> byteIds isNotNil) }
+]
+
 { #category : 'private' }
 TokUnigram >> namedTokensOf: codes offset: offset list: aTokenList [
 	"Put the tokens in the order of the text. A run of unknown characters can be a token of the vocabulary as a whole, or be written with the tokens of its bytes."

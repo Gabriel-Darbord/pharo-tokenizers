@@ -33,7 +33,8 @@ Class {
 		'suffix',
 		'cutsAtMark',
 		'idsOutsideAlphabet',
-		'size'
+		'size',
+		'hasByteFallback'
 	],
 	#category : 'Tokenizers-Models',
 	#package : 'Tokenizers',
@@ -45,6 +46,19 @@ TokBPE class >> longestInArray [
 	"The number of symbols from which on the heap is faster than the walk through an array."
 
 	^ 40
+]
+
+{ #category : 'instance creation' }
+TokBPE class >> tokens: aCollection merges: pairs [
+	"The tokens have the numbers from 0, in order. Each merge is a pair of tokens, such as #('l' 'o'), and the first merge goes first. Set the options, then send prepare."
+
+	| table |
+	table := TokStringTable new.
+	pairs do: [ :each |
+			table
+				addString: each first;
+				addString: each last ].
+	^ self vocabulary: (TokVocabulary fromStrings: aCollection) merges: table
 ]
 
 { #category : 'instance creation' }
@@ -84,6 +98,7 @@ TokBPE >> beByteLevel [
 { #category : 'options' }
 TokBPE >> byteFallback: aBoolean [
 
+	hasByteFallback := aBoolean.
 	byteIds := aBoolean ifTrue: [ #(  ) ]
 ]
 
@@ -153,6 +168,62 @@ TokBPE >> fallbackIds [
 	^ result
 ]
 
+{ #category : 'writing' }
+TokBPE >> fileMerges [
+	"A TokStringTable of the two sides of each merge, in the order of their ranks."
+
+	| sorted table |
+	sorted := OrderedCollection new.
+	merges keysAndValuesDo: [ :left :right :value |
+			sorted add: {
+					(value bitShift: -30).
+					left.
+					right } ].
+	sorted sort: [ :a :b | a first <= b first ].
+	table := TokStringTable new.
+	sorted do: [ :each |
+			table
+				addString: (self tokenOf: each second);
+				addString: (self tokenOf: each third) ].
+	^ table
+]
+
+{ #category : 'writing' }
+TokBPE >> fileNode [
+
+	^ self nodeOfType: 'BPE' with: {
+			  ('unk_token' -> (unknownId ifNotNil: [ :id | self tokenOf: id ])).
+			  ('continuing_subword_prefix' -> (self spellingOfAffix: prefix)).
+			  ('end_of_word_suffix' -> (self spellingOfAffix: suffix)).
+			  ('fuse_unk' -> fusesUnknown).
+			  ('byte_fallback' -> hasByteFallback).
+			  ('ignore_merges' -> ignoresMerges).
+			  ('byte_level' -> isByteLevel).
+			  ('vocab' -> self fileVocabulary).
+			  ('merges' -> (TokFileMerges strings: self fileMerges)) }
+]
+
+{ #category : 'writing' }
+TokBPE >> fileVocabulary [
+	"A model of bytes writes them with TokByteAlphabet, but for the tokens that the alphabet cannot write: those keep the spelling of the file."
+
+	| outside entries |
+	isByteLevel ifFalse: [ ^ super fileVocabulary ].
+	outside := Dictionary new.
+	idsOutsideAlphabet keysAndValuesDo: [ :string :id |
+			outside
+				at:
+				(TokByteAlphabet bytesOfCharactersIn: (TokUTF8 bytesOfString: string) from: 1 to: (TokUTF8 bytesOfString: string) size) -> id
+				put: string ].
+	entries := OrderedCollection new.
+	vocabulary bytesAndIdsDo: [ :bytes :start :stop :id |
+			| own |
+			own := bytes copyFrom: start to: stop.
+			(outside includesKey: own -> id) ifFalse: [ entries add: (TokByteAlphabet stringOf: own) -> id ] ].
+	idsOutsideAlphabet keysAndValuesDo: [ :string :id | entries add: string -> id ].
+	^ self fileVocabularyOf: entries
+]
+
 { #category : 'options' }
 TokBPE >> fusesUnknown: aBoolean [
 
@@ -200,6 +271,7 @@ TokBPE >> initialize [
 	isByteLevel := false.
 	fusesUnknown := false.
 	ignoresMerges := false.
+	hasByteFallback := false.
 	cutsAtMark := false.
 	prefix := #[  ].
 	suffix := #[  ]
@@ -423,6 +495,15 @@ TokBPE >> size [
 	"The file can write one token of bytes in two ways. Both count."
 
 	^ size
+]
+
+{ #category : 'writing' }
+TokBPE >> spellingOfAffix: aByteArray [
+
+	aByteArray ifEmpty: [ ^ nil ].
+	^ isByteLevel
+		  ifTrue: [ TokByteAlphabet stringOf: aByteArray ]
+		  ifFalse: [ TokUTF8 stringFrom: aByteArray ]
 ]
 
 { #category : 'options' }

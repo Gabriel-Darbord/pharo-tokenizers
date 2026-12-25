@@ -67,6 +67,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TOKENIZERS_COMPARISON: ${{ github.workspace }}/reference-files
         timeout-minutes: 45
+      # The tests above wrote tokenizer files, and trained tokenizers: the Python
+      # libraries must read them and give the same numbers.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.13'
+      - name: Read the written files with Python
+        if: ${{ !cancelled() }}
+        run: |
+          for version in 0.23.2 1.0.1; do
+            python -m venv "$RUNNER_TEMP/python-$version"
+            "$RUNNER_TEMP/python-$version/bin/pip" install --quiet --requirement "comparison/requirements-$version.txt"
+            "$RUNNER_TEMP/python-$version/bin/python" comparison/written.py reference-files
+            "$RUNNER_TEMP/python-$version/bin/python" comparison/written.py reference-files training/written
+          done
 
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it checks. A skipped matrix job

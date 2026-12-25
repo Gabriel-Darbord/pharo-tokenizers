@@ -48,6 +48,16 @@ TokSplitPreTokenizer >> behavior [
 	^ behavior
 ]
 
+{ #category : 'writing' }
+TokSplitPreTokenizer >> fileNode [
+
+	^ spelling ifNil: [
+			  self nodeOfType: 'Split' with: {
+					  ('pattern' -> pattern fileNode).
+					  ('behavior' -> behavior asString).
+					  ('invert' -> isInverted) } ]
+]
+
 { #category : 'private' }
 TokSplitPreTokenizer >> joinBlock [
 	"Answer a block that says whether a part joins the one before it. Its arguments say whether each of the two is a match."

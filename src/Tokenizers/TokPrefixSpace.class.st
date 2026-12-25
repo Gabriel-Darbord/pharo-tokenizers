@@ -9,6 +9,12 @@ Class {
 	#tag : 'PreTokenizers'
 }
 
+{ #category : 'writing' }
+TokPrefixSpace >> fileNode [
+
+	^ self nodeOfType: 'PrefixSpace'
+]
+
 { #category : 'normalizing' }
 TokPrefixSpace >> normalize: aText opening: aBoolean [
 

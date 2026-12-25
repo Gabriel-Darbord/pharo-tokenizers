@@ -34,6 +34,12 @@ TokCTCDecoder >> decodeTokens: anArray [
 					  previous := each ] ]
 ]
 
+{ #category : 'writing' }
+TokCTCDecoder >> fileNode [
+
+	^ self nodeOfType: 'CTC' with: { 'pad_token' -> padding. 'word_delimiter_token' -> delimiter. 'cleanup' -> cleans }
+]
+
 { #category : 'private' }
 TokCTCDecoder >> setPadding: aString delimiter: anotherString cleanup: aBoolean [
 

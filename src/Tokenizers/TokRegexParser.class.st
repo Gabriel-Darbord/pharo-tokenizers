@@ -21,6 +21,25 @@ Class {
 	#tag : 'Patterns'
 }
 
+{ #category : 'private' }
+TokRegexParser class >> is: anObject sameAs: anotherObject [
+	"Compare two trees that I made, slot by slot. Sets of characters are compared by their characters, compiled code by itself, and blocks by their code and the values they hold: the context where a block was made differs from one tree to the other."
+
+	anObject == anotherObject ifTrue: [ ^ true ].
+	anObject class == anotherObject class ifFalse: [ ^ false ].
+	(anObject isKindOf: TokCharacterSet) ifTrue: [ ^ anObject hasSameCodesAs: anotherObject ].
+	(anObject isKindOf: CompiledCode) ifTrue: [ ^ anObject = anotherObject ].
+	(anObject isKindOf: BlockClosure) ifTrue: [
+			^ anObject compiledBlock = anotherObject compiledBlock and: [
+					  (self is: anObject receiver sameAs: anotherObject receiver) and: [
+						  (1 to: anObject numCopiedValues) allSatisfy: [ :i | self is: (anObject basicAt: i) sameAs: (anotherObject basicAt: i) ] ] ] ].
+	(anObject isNumber or: [ anObject isString or: [ anObject isCharacter or: [ #( true false ) includes: anObject ] ] ]) ifTrue: [
+		^ anObject = anotherObject ].
+	anObject basicSize = anotherObject basicSize ifFalse: [ ^ false ].
+	^ ((1 to: anObject basicSize) allSatisfy: [ :i | self is: (anObject basicAt: i) sameAs: (anotherObject basicAt: i) ]) and: [
+		  (1 to: anObject class instSize) allSatisfy: [ :i | self is: (anObject instVarAt: i) sameAs: (anotherObject instVarAt: i) ] ]
+]
+
 { #category : 'parsing' }
 TokRegexParser class >> parse: aString syntax: aSymbol [
 
@@ -49,6 +68,15 @@ TokRegexParser class >> posixClasses [
 		  at: 'punct' put: [ :each | (each asInteger between: 33 and: 126) and: [ each isAlphaNumeric not ] ];
 		  at: 'ascii' put: [ :each | true ];
 		  yourself
+]
+
+{ #category : 'testing' }
+TokRegexParser class >> readsAlike: aString [
+	"Whether the syntaxes of Oniguruma and of fancy_regex give the same expression for aString. An expression that I cannot read is not alike."
+
+	^ [ self is: (self parse: aString syntax: #oniguruma) sameAs: (self parse: aString syntax: #fancy_regex) ]
+		  on: TokError
+		  do: [ :error | false ]
 ]
 
 { #category : 'private' }

@@ -10,6 +10,6 @@ SmalltalkCISpec {
 		}
 	],
 	#testing : {
-		#packages : [ 'Tokenizers-Tests' ]
+		#packages : [ 'Tokenizers-Tests', 'Tokenizers-Training-Tests' ]
 	}
 }

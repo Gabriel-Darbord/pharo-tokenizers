@@ -14,7 +14,8 @@ Class {
 	#superclass : 'TokPattern',
 	#instVars : [
 		'expression',
-		'root'
+		'root',
+		'syntax'
 	],
 	#category : 'Tokenizers-Patterns',
 	#package : 'Tokenizers',
@@ -24,13 +25,19 @@ Class {
 { #category : 'instance creation' }
 TokRegexPattern class >> regex: aString syntax: aSymbol [
 
-	^ self new setExpression: aString root: (TokRegexParser parse: aString syntax: aSymbol)
+	^ self new setExpression: aString syntax: aSymbol root: (TokRegexParser parse: aString syntax: aSymbol)
 ]
 
 { #category : 'accessing' }
 TokRegexPattern >> expression [
 
 	^ expression
+]
+
+{ #category : 'writing' }
+TokRegexPattern >> fileNode [
+
+	^ self regexNodeOf: expression syntax: syntax
 ]
 
 { #category : 'matching' }
@@ -68,8 +75,16 @@ TokRegexPattern >> printOn: aStream [
 ]
 
 { #category : 'private' }
-TokRegexPattern >> setExpression: aString root: aNode [
+TokRegexPattern >> setExpression: aString syntax: aSymbol root: aNode [
 
 	expression := aString.
+	syntax := aSymbol asSymbol.
 	root := aNode
+]
+
+{ #category : 'accessing' }
+TokRegexPattern >> syntax [
+	"#oniguruma or #fancy_regex."
+
+	^ syntax
 ]

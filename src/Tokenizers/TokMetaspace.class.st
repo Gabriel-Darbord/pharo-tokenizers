@@ -24,6 +24,12 @@ TokMetaspace class >> replacement: aCharacter scheme: aSymbol matchingAnyWhitesp
 	^ self new setReplacement: aCharacter asInteger scheme: aSymbol asSymbol matchingAnyWhitespace: aBoolean
 ]
 
+{ #category : 'writing' }
+TokMetaspace >> fileNode [
+
+	^ self nodeOfType: 'Metaspace' with: { 'replacement' -> (Character value: replacement) asString. 'prepend' -> scheme asString. 'whitespace_match' -> (matchesAnyWhitespace ifTrue: [ 'any_unicode' ] ifFalse: [ 'only_space' ]) }
+]
+
 { #category : 'normalizing' }
 TokMetaspace >> normalize: aText opening: aBoolean [
 
