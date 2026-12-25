@@ -63,7 +63,10 @@ TokComparisonTest >> testOtherDesignOfBPE [
 			            preTokenizer: TokPreTokenizer gpt2;
 			            yourself).
 	counter addTexts: ((1 to: 300) collect: [ :i |
-			 i printString , ' low' , (String new: i \\ 7 withAll: $e) , 'r newest wider ' , (i * 7919) printString ]).
+				 '{1} low{2}r newest wider {3}' format: {
+						 i.
+						 (String new: i \\ 7 withAll: $e).
+						 (i * 7919) } ]).
 	trainer := TokBPETrainer new
 		           beByteLevel;
 		           vocabularySize: 400;
