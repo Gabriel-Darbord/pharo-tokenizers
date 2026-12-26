@@ -175,8 +175,11 @@ trainer progress stop.
 - On a corpus without words, the Unigram trainer of the Python library stops with a
   panic. This library answers a model without pieces.
 
-The trainers of the Python library are about 4,900 lines of Rust with their tests.
-Those of this library translate them, and keep their notice: they come from
+The trainers of `tokenizers` 1.0.1 are about 4,900 lines of Rust with their tests.
+About 2,200 of them are a parity-aware BPE trainer, behind the optional feature
+`parity-aware-bpe`: it trains on one corpus for each language and chooses at each merge
+the language to improve. It is not ported, and Python cannot reach it. This library
+translates the other trainers, about 2,650 lines, and keeps their notice: they come from
 `tokenizers` 1.0.1 (commit 45b5067c), under the Apache License 2.0. The tests of the
 reference trainers are ported, with their inputs and expected answers, in
 `Tokenizers-Training-Tests`.
