@@ -109,6 +109,36 @@ TokWordCounterTest >> testLinesOfAStream [
 ]
 
 { #category : 'tests' }
+TokWordCounterTest >> testLongLinesOfAFile [
+	"A line can cross several parts of the file, and a character can cross the end of a part."
+
+	| long split file counter |
+	long := (String new: 200000 withAll: $x) copyWith: Character lf.
+	split := String streamContents: [ :out |
+			         out
+				         next: 65535 put: $y;
+				         nextPut: (Character value: 16r1F642);
+				         nextPut: $z ].
+	file := FileSystem memory root / 'corpus.txt'.
+	file binaryWriteStreamDo: [ :out |
+			out nextPutAll: (TokUTF8 bytesOfString: (String streamContents: [ :text |
+							  text
+								  nextPutAll: split;
+								  lf;
+								  nextPutAll: long;
+								  nextPut: $a;
+								  nextPutAll: long;
+								  nextPutAll: split ])) ].
+	counter := TokWordCounter new.
+	counter addFile: file.
+	self assert: counter counts associations asArray equals: {
+			((split copyWith: Character lf) -> 1).
+			(long -> 1).
+			('a' , long -> 1).
+			(split -> 1) }
+]
+
+{ #category : 'tests' }
 TokWordCounterTest >> testLongLinesOfAStream [
 	"The stream is read in parts: a line can cross the end of a part."
 
@@ -123,6 +153,27 @@ TokWordCounterTest >> testLongLinesOfAStream [
 	self assert: counter counts associations asArray equals: {
 			(line -> 2).
 			('end' -> 1) }
+]
+
+{ #category : 'tests' }
+TokWordCounterTest >> testLongWideLinesOfAStream [
+	"A line of characters beyond Latin-1 can cross several parts of the stream."
+
+	| line counter |
+	line := String streamContents: [ :out |
+			        out
+				        next: 150000 put: $x;
+				        nextPut: (Character value: 16r1F642);
+				        lf ].
+	counter := TokWordCounter new.
+	counter addLinesOf: (ReadStream on: (String streamContents: [ :out |
+					  out
+						  nextPutAll: line;
+						  nextPut: $b;
+						  nextPutAll: line ])).
+	self assert: counter counts associations asArray equals: {
+			(line -> 1).
+			('b' , line -> 1) }
 ]
 
 { #category : 'tests' }

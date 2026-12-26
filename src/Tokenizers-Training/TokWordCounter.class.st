@@ -46,34 +46,44 @@ TokWordCounter >> addFiles: aCollection [
 TokWordCounter >> addLinesOf: aStream [
 	"Each line of a stream of characters is a text, with its end of line. I read the stream in parts, and never all of it at once."
 
-	| rest |
-	rest := ''.
+	self
+		addLinesOf: aStream
+		ending: Character lf
+		gatheredIn: (String new: 256)
+		as: [ :characters :start :end | characters copyFrom: start to: end ]
+]
+
+{ #category : 'private' }
+TokWordCounter >> addLinesOf: aStream ending: anElement gatheredIn: aCollection as: aBlock [
+	"Read aStream in parts of 64 KB, and add each line that ends with anElement, and the last one. A line that crosses parts is gathered in a stream on aCollection, and the end is searched only in the new part: each element is looked at once, and a long line takes a time in proportion to its length. aBlock answers the text of the elements of a collection from start to end."
+
+	| line |
+	line := WriteStream on: aCollection.
 	[ aStream atEnd ] whileFalse: [
-			| chunk start end |
-			chunk := rest , (aStream next: 65536).
+			| part start end |
+			part := aStream next: 65536.
 			start := 1.
-			[ (end := chunk indexOf: Character lf startingAt: start) > 0 ] whileTrue: [
-					self addText: (chunk copyFrom: start to: end).
+			[ (end := part indexOf: anElement startingAt: start) > 0 ] whileTrue: [
+					line position = 0
+						ifTrue: [ self addText: (aBlock value: part value: start value: end) ]
+						ifFalse: [
+								line next: end - start + 1 putAll: part startingAt: start.
+								self addText: (aBlock value: line originalContents value: 1 value: line position).
+								line resetContents ].
 					start := end + 1 ].
-			rest := chunk copyFrom: start to: chunk size ].
-	rest ifNotEmpty: [ self addText: rest ]
+			line next: part size - start + 1 putAll: part startingAt: start ].
+	line position > 0 ifTrue: [ self addText: (aBlock value: line originalContents value: 1 value: line position) ]
 ]
 
 { #category : 'adding' }
 TokWordCounter >> addLinesOfUTF8: aStream [
 	"Each line of a stream of bytes in UTF-8 is a text, with its end of line. I read the stream in parts, and never all of it at once. I decode the bytes myself: the decoder of the image leaves out the character U+FEFF, which the Python library keeps."
 
-	| rest |
-	rest := ByteArray new.
-	[ aStream atEnd ] whileFalse: [
-			| chunk start end |
-			chunk := rest , (aStream next: 65536).
-			start := 1.
-			[ (end := chunk indexOf: 10 startingAt: start) > 0 ] whileTrue: [
-					self addText: (TokUTF8 stringFrom: chunk from: start to: end).
-					start := end + 1 ].
-			rest := chunk copyFrom: start to: chunk size ].
-	rest ifNotEmpty: [ self addText: (TokUTF8 stringFrom: rest) ]
+	self
+		addLinesOf: aStream
+		ending: 10
+		gatheredIn: (ByteArray new: 256)
+		as: [ :bytes :start :end | TokUTF8 stringFrom: bytes from: start to: end ]
 ]
 
 { #category : 'adding' }
