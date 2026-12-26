@@ -3,7 +3,7 @@ I compare the library with the Python library tokenizers. The scripts in the fol
 
 	(TokComparison folder: '/tmp/comparison' name: 'gpt2') run; report
 
-Two versions of the Python library are my reference. 1.0.0 says which numbers, types, masks and decoded texts are right. It does not give places, words and windows any more, so these come from 0.23.2. When 0.23.2 gives other numbers than 1.0.0 for a text, its places say nothing about mine: I count the text under ""other numbers in 0.23.2"".
+Two versions of the Python library are my reference. 1.0.1 says which numbers, types, masks and decoded texts are right. It does not give places, words and windows any more, so these come from 0.23.2. When 0.23.2 gives other numbers than 1.0.1 for a text, its places say nothing about mine: I count the text under ""other numbers in 0.23.2"".
 
 A difference that has a known reason is counted under this reason, and docs/comparison.md shows an example of each. Any other difference is a fault of this library until somebody shows that it is not.
 
@@ -46,7 +46,7 @@ TokComparison class >> namesIn: aFileReferenceOrString [
 { #category : 'accessing' }
 TokComparison class >> newVersion [
 
-	^ '1.0.0'
+	^ '1.0.1'
 ]
 
 { #category : 'accessing' }
@@ -340,7 +340,7 @@ TokComparison >> compareWindows: aCase [
 
 { #category : 'explaining' }
 TokComparison >> cutsInsideCharacters [
-	"Whether the file has another pre-tokenizer after ByteLevel. 0.23.2 gives it the bytes, and 1.0.0 the text."
+	"Whether the file has another pre-tokenizer after ByteLevel. 0.23.2 gives it the bytes, and 1.0.1 the text."
 
 	| reader |
 	^ cutsInside ifNil: [
@@ -507,7 +507,7 @@ TokComparison >> reasonOf: aKey in: aCase expected: anAnswer [
 	aKey = self otherNumbers ifTrue: [ ^ aKey ].
 	aKey = 'words' ifTrue: [ ^ self reasonOfWordsIn: aCase ].
 	aKey = 'places' ifTrue: [ ^ self reasonOfPlacesIn: aCase ].
-	(aCase includesKey: 'crash') ifTrue: [ ^ 'crash of the decoder Strip in 1.0.0' ].
+	(aCase includesKey: 'crash') ifTrue: [ ^ 'crash of the decoder Strip in 1.0.1' ].
 	^ nil
 ]
 

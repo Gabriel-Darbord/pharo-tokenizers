@@ -72,6 +72,21 @@ TokTiktokenTest >> testPatternAsAString [
 			263 }
 ]
 
+{ #category : 'tests' }
+TokTiktokenTest >> testWrittenFile [
+	"The special token keeps its number after the hole. Version 1.0 has a form of the expression of tiktoken that Oniguruma reads in the same way."
+
+	| tokenizer text |
+	tokenizer := self tokenizer.
+	text := 'hello world<|endoftext|> 1234567'.
+	#( '2.0' '1.0' ) do: [ :version |
+			| again |
+			again := TokTokenizer fromString: (tokenizer fileStringOfVersion: version).
+			self assert: (again encode: text) ids asArray equals: (tokenizer encode: text) ids asArray.
+			self assert: (again idOf: '<|endoftext|>') equals: 300 ].
+	self assert: ((tokenizer fileStringOfVersion: '1.0') includesSubstring: '\\p{N}{1,3}|')
+]
+
 { #category : 'private' }
 TokTiktokenTest >> tokenizer [
 

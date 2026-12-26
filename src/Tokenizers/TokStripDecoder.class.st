@@ -32,6 +32,12 @@ TokStripDecoder >> decodeTokens: anArray [
 			  each copyFrom: first to: last ]
 ]
 
+{ #category : 'writing' }
+TokStripDecoder >> fileNode [
+
+	^ self nodeOfType: 'Strip' with: { 'content' -> character asString. 'start' -> start. 'stop' -> stop }
+]
+
 { #category : 'private' }
 TokStripDecoder >> setCharacter: aCharacter start: startCount stop: stopCount [
 

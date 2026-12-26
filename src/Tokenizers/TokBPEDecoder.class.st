@@ -27,6 +27,12 @@ TokBPEDecoder >> decodeTokens: anArray [
 					   ifFalse: [ ' ' ]) ]
 ]
 
+{ #category : 'writing' }
+TokBPEDecoder >> fileNode [
+
+	^ self nodeOfType: 'BPEDecoder' with: { 'suffix' -> suffix }
+]
+
 { #category : 'private' }
 TokBPEDecoder >> setSuffix: aString [
 

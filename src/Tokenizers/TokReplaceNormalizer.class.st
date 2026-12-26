@@ -21,6 +21,12 @@ TokReplaceNormalizer class >> pattern: aPattern content: aString [
 	^ self new setPattern: aPattern content: (TokText on: aString) codes
 ]
 
+{ #category : 'writing' }
+TokReplaceNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Replace' with: { 'pattern' -> pattern fileNode. 'content' -> (TokText codes: content) asString }
+]
+
 { #category : 'normalizing' }
 TokReplaceNormalizer >> normalize: aText [
 

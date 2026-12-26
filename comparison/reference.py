@@ -2,7 +2,7 @@
 
     python3 comparison/reference.py FOLDER [--every N] [NAME ...]
 
-Run it once with tokenizers 1.0.0 and once with tokenizers 0.23.2, in two
+Run it once with tokenizers 1.0.1 and once with tokenizers 0.23.2, in two
 virtual environments. The first one gives the numbers, the types, the masks and
 the decoded text. Version 1 no longer gives the place of a token, its word and
 the cutting with a stride: these come from the second one.

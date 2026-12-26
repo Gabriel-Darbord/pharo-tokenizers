@@ -24,6 +24,12 @@ TokReplaceDecoder >> decodeTokens: anArray [
 	^ anArray collect: [ :each | normalizer normalizeString: each ]
 ]
 
+{ #category : 'writing' }
+TokReplaceDecoder >> fileNode [
+
+	^ normalizer fileNode
+]
+
 { #category : 'private' }
 TokReplaceDecoder >> setNormalizer: aNormalizer [
 

@@ -9,6 +9,12 @@ Class {
 	#tag : 'Normalizers'
 }
 
+{ #category : 'writing' }
+TokStripAccentsNormalizer >> fileNode [
+
+	^ self nodeOfType: 'StripAccents'
+]
+
 { #category : 'private' }
 TokStripAccentsNormalizer >> replacementOf: aCodePoint [
 

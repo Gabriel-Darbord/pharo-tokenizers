@@ -57,6 +57,12 @@ TokWordPieceDecoder >> decodeTokens: anArray [
 				  ifFalse: [ token ] ]
 ]
 
+{ #category : 'writing' }
+TokWordPieceDecoder >> fileNode [
+
+	^ self nodeOfType: 'WordPiece' with: { 'prefix' -> prefix. 'cleanup' -> cleans }
+]
+
 { #category : 'private' }
 TokWordPieceDecoder >> setPrefix: aString cleanup: aBoolean [
 

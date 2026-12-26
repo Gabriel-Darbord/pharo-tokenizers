@@ -9,7 +9,8 @@ Class {
 	#name : 'TokWordLevel',
 	#superclass : 'TokModel',
 	#instVars : [
-		'unknownId'
+		'unknownId',
+		'unknown'
 	],
 	#category : 'Tokenizers-Models',
 	#package : 'Tokenizers',
@@ -22,10 +23,19 @@ TokWordLevel class >> vocabulary: aVocabulary unknown: aString [
 	^ self new setVocabulary: aVocabulary unknown: aString
 ]
 
+{ #category : 'writing' }
+TokWordLevel >> fileNode [
+
+	^ self nodeOfType: 'WordLevel' with: {
+			  ('unk_token' -> unknown).
+			  ('vocab' -> self fileVocabulary) }
+]
+
 { #category : 'private' }
 TokWordLevel >> setVocabulary: aVocabulary unknown: aString [
 
 	vocabulary := aVocabulary.
+	unknown := aString.
 	unknownId := vocabulary idOf: aString
 ]
 
@@ -37,4 +47,11 @@ TokWordLevel >> tokensOf: codes from: start to: stop [
 	list := TokTokenList new: 1.
 	list add: ((vocabulary idOfBytes: bytes) ifNil: [ unknownId ifNil: [ self unknownWithoutId ] ]) from: 1 to: stop - start + 1.
 	^ list
+]
+
+{ #category : 'accessing' }
+TokWordLevel >> unknown [
+	"The token for a word that the vocabulary does not have."
+
+	^ unknown
 ]

@@ -18,7 +18,8 @@ Class {
 		'isNormalized',
 		'isSingleWord',
 		'takesLeft',
-		'takesRight'
+		'takesRight',
+		'isControl'
 	],
 	#category : 'Tokenizers-Core',
 	#package : 'Tokenizers',
@@ -43,12 +44,28 @@ TokAddedToken >> content [
 	^ content
 ]
 
+{ #category : 'writing' }
+TokAddedToken >> fileNode [
+	"My entry in the list added_tokens of a tokenizer.json."
+
+	^ OrderedDictionary newFrom: {
+			  ('id' -> id).
+			  ('content' -> content).
+			  ('single_word' -> isSingleWord).
+			  ('lstrip' -> takesLeft).
+			  ('rstrip' -> takesRight).
+			  ('normalized' -> isNormalized).
+			  ('special' -> isSpecial).
+			  ('control' -> isControl) }
+]
+
 { #category : 'comparing' }
 TokAddedToken >> hasOptionsOf: aToken [
 
 	^ isSpecial = aToken isSpecial and: [
 			  isNormalized = aToken isNormalized and: [
-				  isSingleWord = aToken isSingleWord and: [ takesLeft = aToken takesLeft and: [ takesRight = aToken takesRight ] ] ] ]
+					  isSingleWord = aToken isSingleWord and: [
+						  takesLeft = aToken takesLeft and: [ takesRight = aToken takesRight and: [ isControl = aToken isControl ] ] ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -72,7 +89,21 @@ TokAddedToken >> initialize [
 	isNormalized := false.
 	isSingleWord := false.
 	takesLeft := false.
-	takesRight := false
+	takesRight := false.
+	isControl := false
+]
+
+{ #category : 'accessing' }
+TokAddedToken >> isControl [
+	"A mark of version 2.0 of the file, which I keep to write it again. It does not change the tokens."
+
+	^ isControl
+]
+
+{ #category : 'accessing' }
+TokAddedToken >> isControl: aBoolean [
+
+	isControl := aBoolean
 ]
 
 { #category : 'testing' }

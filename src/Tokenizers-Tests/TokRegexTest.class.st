@@ -55,6 +55,17 @@ TokRegexTest >> testEndlessSearch [
 ]
 
 { #category : 'tests' }
+TokRegexTest >> testExpressionOfTiktokenInOniguruma [
+	"Oniguruma reads {1,3}+ as a repeated {1,3}, not as a possessive one."
+
+	self assert: ((TokPattern regex: TokCl100kPattern expression) matchesInString: '1234567') size equals: 3.
+	self assert: ((TokPattern regex: TokCl100kPattern expression syntax: #oniguruma) matchesInString: '1234567') size equals: 1.
+	self
+		assert: ((TokPattern regex: TokCl100kPattern expressionOfBothSyntaxes syntax: #oniguruma) matchesInString: '1234567') size
+		equals: 3
+]
+
+{ #category : 'tests' }
 TokRegexTest >> testFlagsAndGroups [
 
 	self assert: (self matchesOf: '(?i:ab)c' in: 'ABc ABC') equals: #( 'ABc' ).

@@ -24,6 +24,12 @@ TokSequenceDecoder >> decodeTokens: anArray [
 	^ steps inject: anArray into: [ :tokens :each | each decodeTokens: tokens ]
 ]
 
+{ #category : 'writing' }
+TokSequenceDecoder >> fileNode [
+
+	^ self nodeOfType: 'Sequence' with: { 'decoders' -> (steps collect: [ :each | each fileNode ] as: Array) }
+]
+
 { #category : 'testing' }
 TokSequenceDecoder >> isSequence [
 

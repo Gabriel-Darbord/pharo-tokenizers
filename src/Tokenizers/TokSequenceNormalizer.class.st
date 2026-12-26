@@ -23,6 +23,15 @@ TokSequenceNormalizer class >> withAll: aCollection [
 							   ifFalse: [ out nextPut: each ] ] ])
 ]
 
+{ #category : 'writing' }
+TokSequenceNormalizer >> fileNode [
+	"As the Python library: a sequence of one normalizer is written as this normalizer, and an empty one as null."
+
+	steps ifEmpty: [ ^ nil ].
+	steps size = 1 ifTrue: [ ^ steps first fileNode ].
+	^ self nodeOfType: 'Sequence' with: { ('normalizers' -> (steps collect: [ :each | each fileNode ] as: Array)) }
+]
+
 { #category : 'testing' }
 TokSequenceNormalizer >> isSequence [
 

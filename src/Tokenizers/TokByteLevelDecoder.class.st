@@ -15,3 +15,9 @@ TokByteLevelDecoder >> decodeTokens: anArray [
 	^ { (TokUTF8 stringFrom: (ByteArray streamContents: [ :out |
 			    anArray do: [ :each | out nextPutAll: ((TokByteAlphabet bytesOf: each) ifNil: [ TokUTF8 bytesOfString: each ]) ] ])) }
 ]
+
+{ #category : 'writing' }
+TokByteLevelDecoder >> fileNode [
+
+	^ self nodeOfType: 'ByteLevel'
+]

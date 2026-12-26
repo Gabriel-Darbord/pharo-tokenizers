@@ -32,13 +32,22 @@ TokPattern class >> regex: aString [
 TokPattern class >> regex: aString syntax: aSymbol [
 	"aSymbol is #oniguruma or #fancy_regex."
 
-	^ (TokScannerPattern for: aString) ifNil: [ TokRegexPattern regex: aString syntax: aSymbol ]
+	^ (TokScannerPattern for: aString syntax: aSymbol)
+		  ifNil: [ TokRegexPattern regex: aString syntax: aSymbol ]
+		  ifNotNil: [ :scanner | scanner setExpression: aString syntax: aSymbol ]
 ]
 
 { #category : 'instance creation' }
 TokPattern class >> string: aString [
 
 	^ TokStringPattern string: aString
+]
+
+{ #category : 'writing' }
+TokPattern >> fileNode [
+	"The value of the key pattern in a tokenizer.json."
+
+	^ TokFileError signal: ('{1} has no form in a tokenizer.json.' format: { self class name })
 ]
 
 { #category : 'matching' }
@@ -59,4 +68,12 @@ TokPattern >> matchesInString: aString [
 				  from: 1
 				  to: codes size
 				  do: [ :start :stop | out nextPut: (start to: stop) ] ]
+]
+
+{ #category : 'writing' }
+TokPattern >> regexNodeOf: aString syntax: aSymbol [
+
+	^ OrderedDictionary newFrom: { ('Regex' -> (OrderedDictionary newFrom: {
+				    ('pattern' -> aString).
+				    ('syntax' -> aSymbol asString) })) }
 ]

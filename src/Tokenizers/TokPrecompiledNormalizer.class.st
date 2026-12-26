@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'trie',
 		'content',
-		'characters'
+		'characters',
+		'charsmap'
 	],
 	#category : 'Tokenizers-Normalizers',
 	#package : 'Tokenizers',
@@ -35,6 +36,12 @@ TokPrecompiledNormalizer >> contentAt: anOffset [
 		to: stop
 		do: [ :code | codes add: code ].
 	^ codes asArray
+]
+
+{ #category : 'writing' }
+TokPrecompiledNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Precompiled' with: { 'precompiled_charsmap' -> charsmap base64Encoded }
 ]
 
 { #category : 'normalizing' }
@@ -110,13 +117,14 @@ TokPrecompiledNormalizer >> replacementOf: aCodePoint [
 
 { #category : 'private' }
 TokPrecompiledNormalizer >> setCharsmap: bytes [
-	"The bytes are: the size of the trie in bytes, the trie in words of 32 bits, and the texts that the trie points to."
+	"The bytes are: the size of the trie in bytes, the trie in words of 32 bits, and the texts that the trie points to. I keep them to write them again."
 
 	| length start |
 	bytes size < 4 ifTrue: [ TokFileError signal: 'Precompiled: the charsmap is too short' ].
 	length := (bytes unsignedLongAt: 1 bigEndian: false) // 4.
 	start := length + 1 * 4 + 1.
 	bytes size + 1 < start ifTrue: [ TokFileError signal: 'Precompiled: the charsmap is too short' ].
+	charsmap := bytes.
 	trie := (1 to: length) collect: [ :i | bytes unsignedLongAt: i * 4 + 1 bigEndian: false ] as: WordArray.
 	content := bytes copyFrom: start to: bytes size.
 	(TokUTF8 isValid: content from: 1 to: content size) ifFalse: [

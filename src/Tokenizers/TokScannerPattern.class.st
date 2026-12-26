@@ -8,6 +8,10 @@ The tests compare each scanner with TokRegexPattern on the same expression.
 Class {
 	#name : 'TokScannerPattern',
 	#superclass : 'TokPattern',
+	#instVars : [
+		'expression',
+		'syntax'
+	],
 	#classInstVars : [
 		'kinds'
 	],
@@ -23,10 +27,25 @@ TokScannerPattern class >> expressions [
 	self subclassResponsibility
 ]
 
+{ #category : 'accessing' }
+TokScannerPattern class >> expressionsOf: aSymbol [
+	"The expressions that I run as the syntax aSymbol reads them. Most mean the same in both syntaxes."
+
+	^ self expressions
+]
+
 { #category : 'instance creation' }
 TokScannerPattern class >> for: aString [
+	"The scanner that runs aString as fancy_regex reads it, or nil."
 
-	self allSubclassesDo: [ :each | each expressions at: aString ifPresent: [ :block | ^ block value ] ].
+	^ self for: aString syntax: #fancy_regex
+]
+
+{ #category : 'instance creation' }
+TokScannerPattern class >> for: aString syntax: aSymbol [
+	"The scanner that runs aString as the syntax aSymbol reads it, or nil."
+
+	self allSubclassesDo: [ :each | (each expressionsOf: aSymbol) at: aString ifPresent: [ :block | ^ block value ] ].
 	^ nil
 ]
 
@@ -52,6 +71,25 @@ TokScannerPattern class >> kinds [
 			  values at: code + 1 put: (bits at: (categories at: code) + 1) + (((flags at: code) bitAnd: 1) * 4) ].
 			  #( 10 13 ) do: [ :code | values at: code + 1 put: 68 ].
 			  kinds := TokCodeTable new setBlocksOf: values ]
+]
+
+{ #category : 'accessing' }
+TokScannerPattern class >> onigurumaFormOf: aString [
+	"The form of my expression aString for Oniguruma, when Oniguruma reads aString in another way."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+TokScannerPattern class >> onigurumaSpellingOf: aString [
+	"An expression that Oniguruma reads as fancy_regex reads aString, when a scanner runs aString. Answer nil otherwise."
+
+	self allSubclassesDo: [ :each |
+			(each expressionsOf: #fancy_regex) at: aString ifPresent: [ :block |
+					^ ((each expressionsOf: #oniguruma) includesKey: aString)
+						  ifTrue: [ aString ]
+						  ifFalse: [ each onigurumaFormOf: aString ] ] ].
+	^ nil
 ]
 
 { #category : 'class initialization' }
@@ -125,6 +163,18 @@ TokScannerPattern >> endOfSpaceFrom: index in: codes to: stop kinds: kinds [
 		  ifFalse: [ end - 1 ]
 ]
 
+{ #category : 'accessing' }
+TokScannerPattern >> expression [
+
+	^ expression
+]
+
+{ #category : 'writing' }
+TokScannerPattern >> fileNode [
+
+	^ self regexNodeOf: expression syntax: syntax
+]
+
 { #category : 'matching' }
 TokScannerPattern >> matchesIn: codes from: start to: stop do: aBlock [
 
@@ -140,4 +190,18 @@ TokScannerPattern >> matchesIn: codes from: start to: stop do: aBlock [
 				       kinds: kinds.
 			aBlock value: index value: end.
 			index := end + 1 ]
+]
+
+{ #category : 'initialization' }
+TokScannerPattern >> setExpression: aString syntax: aSymbol [
+	"The expression as a file writes it, and the syntax that reads it as I run it."
+
+	expression := aString.
+	syntax := aSymbol asSymbol
+]
+
+{ #category : 'accessing' }
+TokScannerPattern >> syntax [
+
+	^ syntax
 ]

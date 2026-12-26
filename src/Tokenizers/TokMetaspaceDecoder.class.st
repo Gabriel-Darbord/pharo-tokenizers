@@ -6,7 +6,8 @@ Class {
 	#superclass : 'TokDecoder',
 	#instVars : [
 		'replacement',
-		'keepsFirst'
+		'keepsFirst',
+		'scheme'
 	],
 	#category : 'Tokenizers-Decoders',
 	#package : 'Tokenizers',
@@ -28,9 +29,16 @@ TokMetaspaceDecoder >> decodeTokens: anArray [
 				  ifFalse: [ each copyReplaceAll: replacement asString with: ' ' ] ]
 ]
 
+{ #category : 'writing' }
+TokMetaspaceDecoder >> fileNode [
+
+	^ self nodeOfType: 'Metaspace' with: { 'replacement' -> replacement asString. 'prepend_scheme' -> scheme }
+]
+
 { #category : 'private' }
 TokMetaspaceDecoder >> setReplacement: aCharacter scheme: aString [
 
 	replacement := aCharacter.
+	scheme := aString.
 	keepsFirst := aString = 'never'
 ]

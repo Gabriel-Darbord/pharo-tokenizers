@@ -21,6 +21,13 @@ TokOffsetTrimmer class >> addsPrefixSpace: aBoolean [
 	^ self new setAddsPrefixSpace: aBoolean
 ]
 
+{ #category : 'writing' }
+TokOffsetTrimmer >> fileNode [
+	"Version 2.0 has no place for me. TokFileDowngrade makes of this node the option trim_offsets of a file of version 1.0."
+
+	^ self nodeOfType: 'Trimmer' with: { ('add_prefix_space' -> addsPrefixSpace) }
+]
+
 { #category : 'private' }
 TokOffsetTrimmer >> isSpace: aCharacter [
 

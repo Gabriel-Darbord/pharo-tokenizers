@@ -39,15 +39,41 @@ TokCl100kPattern class >> expressionForNumbers: aString [
 ]
 
 { #category : 'accessing' }
+TokCl100kPattern class >> expressionOfBothSyntaxes [
+	"The expression of tiktoken without the possessive repetition of digits, which changes nothing there. Oniguruma does not read {1,3}+ as possessive but as a repeated {1,3}: only this form means the same in both syntaxes."
+
+	^ self expression copyReplaceAll: '\p{N}{1,3}+' with: '\p{N}{1,3}'
+]
+
+{ #category : 'accessing' }
 TokCl100kPattern class >> expressions [
 
 	^ Dictionary new
 		  at: self expression put: [ (self digits: 3) joinLastSpaces ];
+		  at: self expressionOfBothSyntaxes put: [ (self digits: 3) joinLastSpaces ];
 		  at: (self expressionForNumbers: '\p{N}{1,3}') put: [ self digits: 3 ];
 		  at: (self expressionForNumbers: '\p{N}{1,2}') put: [ self digits: 2 ];
 		  at: (self expressionForNumbers: '\p{N}') put: [ self digits: 1 ];
 		  at: (self expressionForNumbers: '\p{N}+') put: [ self digits: SmallInteger maxVal ];
 		  yourself
+]
+
+{ #category : 'accessing' }
+TokCl100kPattern class >> expressionsOf: aSymbol [
+	"Oniguruma reads the expression of tiktoken in another way."
+
+	| expressions |
+	expressions := self expressions.
+	aSymbol = #oniguruma ifTrue: [ expressions removeKey: self expression ].
+	^ expressions
+]
+
+{ #category : 'accessing' }
+TokCl100kPattern class >> onigurumaFormOf: aString [
+
+	^ aString = self expression
+		  ifTrue: [ self expressionOfBothSyntaxes ]
+		  ifFalse: [ nil ]
 ]
 
 { #category : 'private' }

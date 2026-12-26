@@ -21,11 +21,14 @@ BaselineOfTokenizers >> baseline: spec [
 			spec
 				package: 'Tokenizers';
 				package: 'Tokenizers-Inspector' with: [ spec requires: #( 'Tokenizers' ) ];
+				package: 'Tokenizers-Training' with: [ spec requires: #( 'Tokenizers' ) ];
 				package: 'Tokenizers-Tests' with: [ spec requires: #( 'Tokenizers-Inspector' ) ];
-				package: 'Tokenizers-Comparison' with: [ spec requires: #( 'Tokenizers' ) ].
+				package: 'Tokenizers-Training-Tests' with: [ spec requires: #( 'Tokenizers-Training' ) ];
+				package: 'Tokenizers-Comparison' with: [ spec requires: #( 'Tokenizers-Training' ) ].
 			spec
-				group: 'default' with: #( 'Core' 'Tokenizers-Inspector' );
+				group: 'default' with: #( 'Core' 'Tokenizers-Inspector' 'Tokenizers-Training' );
 				group: 'Core' with: #( 'Tokenizers' );
-				group: 'Tests' with: #( 'default' 'Tokenizers-Tests' );
+				group: 'Training' with: #( 'Core' 'Tokenizers-Training' );
+				group: 'Tests' with: #( 'default' 'Tokenizers-Tests' 'Tokenizers-Training-Tests' );
 				group: 'Comparison' with: #( 'Core' 'Tokenizers-Comparison' ) ]
 ]

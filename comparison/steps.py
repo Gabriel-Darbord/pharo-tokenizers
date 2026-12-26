@@ -3,11 +3,11 @@
     python3 comparison/steps.py FOLDER
 
 Run it with tokenizers 0.23.2, which writes files of version 1.0, and then with
-tokenizers 1.0.0, which writes files of version 2.0. Each file is
+tokenizers 1.0.1, which writes files of version 2.0. Each file is
 FOLDER/models/step-NAME/tokenizer.json, and is compared like the file of a model.
 
 Most files have a model with one token for each byte, so that the numbers show
-exactly what the steps before the model did to a text. In the files of 1.0.0, which
+exactly what the steps before the model did to a text. In the files of 1.0.1, which
 says nothing about words, the end of a word is a character of its own. In the files
 of 0.23.2 it is not: that version then gives places after the end of the text.
 

@@ -18,6 +18,12 @@ TokFixedLengthPreTokenizer class >> length: anInteger [
 	^ self new setLength: anInteger
 ]
 
+{ #category : 'writing' }
+TokFixedLengthPreTokenizer >> fileNode [
+
+	^ self nodeOfType: 'FixedLength' with: { 'length' -> length }
+]
+
 { #category : 'private' }
 TokFixedLengthPreTokenizer >> setLength: anInteger [
 

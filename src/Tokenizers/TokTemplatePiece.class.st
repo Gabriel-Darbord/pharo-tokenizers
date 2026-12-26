@@ -27,10 +27,27 @@ TokTemplatePiece class >> sequence: aNumber typeId: anInteger [
 	^ self new setSequence: aNumber ids: #(  ) typeId: anInteger
 ]
 
+{ #category : 'writing' }
+TokTemplatePiece >> fileNode [
+	"The type is left out when it is 0, as tokenizers 1.0 writes it."
+
+	| node |
+	node := OrderedDictionary new.
+	sequence ifNil: [ node at: 'ids' put: ids asArray ] ifNotNil: [ node at: 'seq' put: (#( 'A' 'B' ) at: sequence + 1) ].
+	typeId = 0 ifFalse: [ node at: 'type_id' put: typeId ].
+	^ node
+]
+
 { #category : 'accessing' }
 TokTemplatePiece >> ids [
 
 	^ ids
+]
+
+{ #category : 'testing' }
+TokTemplatePiece >> isSequence: aNumber typeId: anInteger [
+
+	^ sequence = aNumber and: [ typeId = anInteger ]
 ]
 
 { #category : 'accessing' }

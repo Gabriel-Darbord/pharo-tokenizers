@@ -51,6 +51,28 @@ TokModel >> emptyCache [
 	cache := TokPieceCache new
 ]
 
+{ #category : 'writing' }
+TokModel >> entriesSpelledBy: aBlock [
+	"An association from the bytes of each token to its number. aBlock spells the bytes as a string."
+
+	^ Array streamContents: [ :out |
+		  vocabulary bytesAndIdsDo: [ :bytes :start :stop :id | out nextPut: (aBlock value: (bytes copyFrom: start to: stop)) -> id ] ]
+]
+
+{ #category : 'writing' }
+TokModel >> fileVocabulary [
+	"My tokens as the object vocab of a file: sorted by number, and then by their bytes when two have the same number."
+
+	^ self fileVocabularyOf: (self entriesSpelledBy: [ :bytes | TokUTF8 stringFrom: bytes ])
+]
+
+{ #category : 'writing' }
+TokModel >> fileVocabularyOf: associations [
+	"Associations from a string to its number."
+
+	^ TokFileVocabulary entries: associations
+]
+
 { #category : 'accessing' }
 TokModel >> highestId [
 

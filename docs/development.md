@@ -6,11 +6,20 @@
 | --- | --- |
 | `Tokenizers` | the library, without any dependency |
 | `Tokenizers-Inspector` | the pane that shows an encoding in the inspector |
+| `Tokenizers-Training` | the word counter and the trainers, which encoding does not need |
 | `Tokenizers-Tests` | the unit tests, and a test that runs the examples in the class comments |
-| `Tokenizers-Comparison` | reads what the Python libraries answer, and compares |
+| `Tokenizers-Training-Tests` | the tests of the trainers, with those ported from `tokenizers` 1.0.1 |
+| `Tokenizers-Comparison` | reads what the Python libraries and the reference trainers answer, and compares |
 
-The baseline has the groups `Core`, `default` (`Core` and the inspector), `Tests` and
-`Comparison`. The tests and the comparison do not load by default.
+The baseline has the groups `Core`, `Training` (`Core` and the trainers), `default`
+(`Core`, the inspector and the trainers), `Tests` and `Comparison`. The tests and the
+comparison do not load by default.
+
+The trainers are a package of their own: with their helpers, such as the lattice and
+the suffix array of Unigram, they are many classes, and an application that only
+encodes does not need them. They change
+nothing in `Tokenizers` but two small methods: `TokTokenizer>>model:`, and longer
+spellings of some floats in `TokJSONWriter`.
 
 A good place to start reading is the comment of `TokTokenizer`. The packages are
 sorted by step: `Normalizers`, `PreTokenizers`, `Models`, `Decoders`. `Files` reads a
@@ -25,9 +34,11 @@ Metacello new
 	load: 'Tests'.
 ```
 
-Then run the package `Tokenizers-Tests`. It needs no file and no network.
+Then run the packages `Tokenizers-Tests` and `Tokenizers-Training-Tests`. They need no
+file and no network.
 
-[Comparison with Python](comparison.md) says how to run the comparison.
+[Comparison with Python](comparison.md) says how to run the comparison, and
+[Speed and memory](speed.md) how to measure a training.
 
 ## Continuous integration
 

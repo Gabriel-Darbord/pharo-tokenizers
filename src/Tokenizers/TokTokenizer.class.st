@@ -41,7 +41,8 @@ Class {
 		'truncation',
 		'padding',
 		'encodesSpecialTokens',
-		'spaces'
+		'spaces',
+		'roles'
 	],
 	#category : 'Tokenizers-Core',
 	#package : 'Tokenizers',
@@ -150,10 +151,26 @@ TokTokenizer >> add: anInterval of: aCollector piece: aPiece to: anEncoding [
 ]
 
 { #category : 'initialization' }
+TokTokenizer >> addSpecialToken: aString [
+	"A special token, as add_special_tokens of the Python library does with a string. It gets the number of the model, or the next free one."
+
+	self addTokens: { (TokAddedToken content: aString) beSpecial }
+]
+
+{ #category : 'initialization' }
 TokTokenizer >> addSpecialTokens: aCollection [
 	"Associations from the text of each token to its number."
 
 	addedTokens addSpecialTokens: aCollection
+]
+
+{ #category : 'initialization' }
+TokTokenizer >> addToken: aString [
+	"A token that is looked for in the normalized text, as add_tokens of the Python library does with a string. It gets the number of the model, or the next free one."
+
+	self addTokens: { ((TokAddedToken content: aString)
+			 isNormalized: true;
+			 yourself) }
 ]
 
 { #category : 'initialization' }
@@ -341,6 +358,83 @@ TokTokenizer >> encodesSpecialTokens: aBoolean [
 	encodesSpecialTokens := aBoolean
 ]
 
+{ #category : 'writing' }
+TokTokenizer >> fileNode [
+	"The content of a tokenizer.json of version 2.0, in the order in which the Python library writes it. The key offset_trimmer has no place in that version: it is what TokFileUpgrade makes of trim_offsets, and TokFileDowngrade gives it back to a file of version 1.0."
+
+	| node |
+	node := OrderedDictionary new.
+	node
+		at: 'version' put: '2.0';
+		at: 'truncation' put: (truncation ifNotNil: [ truncation fileNode ]);
+		at: 'padding' put: (padding ifNotNil: [ padding fileNode ]);
+		at: 'role_to_token' put: self rolesNode;
+		at: 'added_tokens' put: (addedTokens tokens collect: [ :each | each fileNode ] as: Array);
+		at: 'normalizer' put: (normalizer ifNotNil: [ normalizer fileNode ]);
+		at: 'piece_normalizer' put: (pieceNormalizer ifNotNil: [ pieceNormalizer fileNode ]);
+		at: 'pre_tokenizer' put: (preTokenizer ifNotNil: [ preTokenizer fileNode ]);
+		at: 'post_processor' put: template fileNode;
+		at: 'decoder' put: (decoder ifNotNil: [ decoder fileNode ]);
+		at: 'model' put: self modelNode.
+	trimmer ifNotNil: [ node at: 'offset_trimmer' put: trimmer fileNode ].
+	^ node
+]
+
+{ #category : 'writing' }
+TokTokenizer >> fileNodeOfVersion: aString [
+	"The content of a tokenizer.json of version 1.0 or 2.0."
+
+	| node |
+	node := self fileNode.
+	aString = '1.0' ifTrue: [ ^ TokFileDowngrade downgrade: node of: self ].
+	aString = '2.0' ifFalse: [
+		TokFileError signal: ('A tokenizer.json of version {1}. I write the versions 1.0 and 2.0.' format: { aString printString }) ].
+	node removeKey: 'offset_trimmer' ifAbsent: [ nil ].
+	^ node
+]
+
+{ #category : 'writing' }
+TokTokenizer >> fileString [
+	"The content of a tokenizer.json of version 2.0, on one line, as the Python library writes it."
+
+	^ self fileStringOfVersion: '2.0' pretty: false
+]
+
+{ #category : 'writing' }
+TokTokenizer >> fileStringOfVersion: aString [
+
+	^ self fileStringOfVersion: aString pretty: false
+]
+
+{ #category : 'writing' }
+TokTokenizer >> fileStringOfVersion: aString pretty: aBoolean [
+	"With true, each value is on a line of its own, indented by two spaces. A file of version 1.0 writes its numbers as the version 0.23 of the Python library, and one of version 2.0 as its version 1.0."
+
+	| node |
+	node := self fileNodeOfVersion: aString.
+	^ String streamContents: [ :stream |
+			  | writer |
+			  writer := TokJSONWriter on: stream.
+			  aBoolean ifTrue: [ writer bePretty ].
+			  writer floatStyle: (aString = '1.0'
+					   ifTrue: [ #ryu ]
+					   ifFalse: [ #rust ]).
+			  writer write: node ]
+]
+
+{ #category : 'private' }
+TokTokenizer >> hasAddedTokensOutOfPlace [
+
+	| next |
+	next := model size.
+	^ addedTokens tokens anySatisfy: [ :each |
+			  (model idOfWritten: each content)
+				  ifNil: [
+						  next := next + 1.
+						  each id ~= (next - 1) ]
+				  ifNotNil: [ :id | id ~= each id ] ]
+]
+
 { #category : 'private' }
 TokTokenizer >> hasSpaceAtEnd: anId [
 	"Whether a token can start or end with a space. Each answer is kept: 1 is yes, and 2 is no."
@@ -372,6 +466,7 @@ TokTokenizer >> initialize [
 	super initialize.
 	addedTokens := TokAddedVocabulary new.
 	template := TokTemplate plain.
+	roles := Dictionary new.
 	encodesSpecialTokens := false
 ]
 
@@ -381,10 +476,41 @@ TokTokenizer >> isSpecial: anId [
 	^ (addedTokens at: anId) ifNil: [ false ] ifNotNil: [ :token | token isSpecial ]
 ]
 
+{ #category : 'initialization' }
+TokTokenizer >> metaspace: aCharacter prepend: aString [
+	"Write aCharacter in place of each space, put one in front of the text when aString says so, and start a piece at each one; decoding writes spaces again. aString is always, first or never."
+
+	self
+		pieceNormalizer: (TokMetaspace replacement: aCharacter scheme: aString matchingAnyWhitespace: false);
+		preTokenizer: (TokPreTokenizer metaspace: aCharacter);
+		decoder: (TokMetaspaceDecoder replacement: aCharacter scheme: aString)
+]
+
 { #category : 'accessing' }
 TokTokenizer >> model [
 
 	^ model
+]
+
+{ #category : 'initialization' }
+TokTokenizer >> model: aModel [
+	"Put another model in place of mine, as a training does. Set it before adding tokens: the model says which numbers they have."
+
+	model := aModel.
+	spaces := nil
+]
+
+{ #category : 'writing' }
+TokTokenizer >> modelNode [
+	"The model, with the added tokens that are not in its vocabulary when their numbers do not follow it."
+
+	| node |
+	node := model fileNode.
+	self hasAddedTokensOutOfPlace ifFalse: [ ^ node ].
+	node at: 'vocab' put: ((node at: 'vocab') copyWithEntries: (addedTokens tokens
+				  reject: [ :each | (model idOfWritten: each content) isNotNil ]
+				  thenCollect: [ :each | each content -> each id ])).
+	^ node
 ]
 
 { #category : 'private' }
@@ -516,6 +642,30 @@ TokTokenizer >> preTokenizer: aPreTokenizerOrNil [
 ]
 
 { #category : 'initialization' }
+TokTokenizer >> role: aString token: anotherString [
+
+	roles at: aString put: anotherString
+]
+
+{ #category : 'accessing' }
+TokTokenizer >> roles [
+	"A dictionary from a role, such as bos_token, to the text of the token that plays it. A file of version 2.0 can say this, and nothing in the encoding depends on it."
+
+	^ roles
+]
+
+{ #category : 'private' }
+TokTokenizer >> rolesNode [
+	"Null when there is no role. The roles are in the order of their names, as the Python library writes them."
+
+	| node |
+	roles ifEmpty: [ ^ nil ].
+	node := OrderedDictionary new.
+	roles keys sorted do: [ :each | node at: each put: (roles at: each) ].
+	^ node
+]
+
+{ #category : 'initialization' }
 TokTokenizer >> setModel: aModel [
 
 	model := aModel
@@ -531,6 +681,42 @@ TokTokenizer >> template [
 TokTokenizer >> template: aTemplate [
 
 	template := aTemplate
+]
+
+{ #category : 'private' }
+TokTokenizer >> templatePieceOf: aWord [
+	"$A, $ and $a are the first text, $B and $b the second, and $1 the first one of type 1. Any other word is a token."
+
+	| colon name typeId |
+	colon := aWord lastIndexOf: $:.
+	(colon > 1 and: [ colon < aWord size and: [ (aWord allButFirst: colon) isAllDigits ] ])
+		ifTrue: [
+				name := aWord first: colon - 1.
+				typeId := (aWord allButFirst: colon) asNumber ]
+		ifFalse: [
+				name := aWord.
+				typeId := 0 ].
+	(#( '$' '$A' '$a' ) includes: name) ifTrue: [ ^ TokTemplatePiece sequence: 0 typeId: typeId ].
+	(#( '$B' '$b' ) includes: name) ifTrue: [ ^ TokTemplatePiece sequence: 1 typeId: typeId ].
+	(name size > 1 and: [ name first = $$ and: [ name allButFirst isAllDigits ] ]) ifTrue: [
+		^ TokTemplatePiece sequence: 0 typeId: name allButFirst asNumber ].
+	^ TokTemplatePiece
+		  ids:
+		  { ((self idOf: name) ifNil: [ TokError signal: ('The template names {1}, which is no token.' format: { name printString }) ]) }
+		  typeId: typeId
+]
+
+{ #category : 'initialization' }
+TokTokenizer >> templateSingle: aString pair: anotherString [
+	"The template in the form of the Python library, such as '[CLS] $A [SEP]' and '[CLS] $A [SEP] $B:1 [SEP]:1'. $A, or $, is the first text, and $B the second one. A number after a colon is the type, and $1 is $A of type 1. Add the tokens first: I look up their numbers."
+
+	| single pair |
+	single := (aString substrings: ' ') collect: [ :each | self templatePieceOf: each ].
+	pair := (anotherString substrings: ' ') collect: [ :each | self templatePieceOf: each ].
+	((single collect: [ :each | each sequence ] thenSelect: [ :each | each isNotNil ]) = #( 0 ) and: [
+		 (pair collect: [ :each | each sequence ] thenSelect: [ :each | each isNotNil ]) = #( 0 1 ) ]) ifFalse: [
+		TokError signal: 'A template has the text A once for a single text, and A then B for a pair.' ].
+	template := TokTemplate single: single pair: pair
 ]
 
 { #category : 'private' }
@@ -580,6 +766,13 @@ TokTokenizer >> tokenize: aString into: aSink [
 	^ aSink
 ]
 
+{ #category : 'accessing' }
+TokTokenizer >> trimmer [
+	"A TokOffsetTrimmer, or nil."
+
+	^ trimmer
+]
+
 { #category : 'initialization' }
 TokTokenizer >> trimmer: anOffsetTrimmerOrNil [
 
@@ -604,4 +797,22 @@ TokTokenizer >> vocabularySize [
 	"The number of tokens, the added ones among them."
 
 	^ model size + (addedTokens tokens count: [ :each | (model tokenOf: each id) isNil ])
+]
+
+{ #category : 'writing' }
+TokTokenizer >> writeFile: aFileReferenceOrString [
+	"Write a tokenizer.json of version 2.0, which the Python library reads from its version 1.0."
+
+	self writeFile: aFileReferenceOrString version: '2.0'
+]
+
+{ #category : 'writing' }
+TokTokenizer >> writeFile: aFileReferenceOrString version: aString [
+	"Version 1.0 is for the Python library up to its version 0.23. The file is in UTF-8, and easy to read for people."
+
+	| contents |
+	contents := self fileStringOfVersion: aString pretty: true.
+	aFileReferenceOrString asFileReference
+		ensureDelete;
+		writeStreamDo: [ :stream | stream nextPutAll: contents ]
 ]

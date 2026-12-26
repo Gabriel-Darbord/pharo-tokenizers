@@ -62,6 +62,16 @@ TokPairTable >> grow [
 			key < 0 ifFalse: [ self at: (key bitShift: -30) with: (key bitAnd: 16r3FFFFFFF) put: (oldValues at: i) ] ]
 ]
 
+{ #category : 'enumerating' }
+TokPairTable >> keysAndValuesDo: aBlock [
+	"Give the left number, the right number and the value of each pair, in no order."
+
+	1 to: keys size do: [ :i |
+			| key |
+			key := (keys at: i) - 1.
+			key < 0 ifFalse: [ aBlock value: (key bitShift: -30) value: (key bitAnd: 16r3FFFFFFF) value: (values at: i) ] ]
+]
+
 { #category : 'private' }
 TokPairTable >> setCapacity: anInteger [
 

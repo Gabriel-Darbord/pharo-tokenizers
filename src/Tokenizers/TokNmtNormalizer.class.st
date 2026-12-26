@@ -9,6 +9,12 @@ Class {
 	#tag : 'Normalizers'
 }
 
+{ #category : 'writing' }
+TokNmtNormalizer >> fileNode [
+
+	^ self nodeOfType: 'Nmt'
+]
+
 { #category : 'private' }
 TokNmtNormalizer >> replacementOf: aCodePoint [
 

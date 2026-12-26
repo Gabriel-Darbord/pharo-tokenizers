@@ -86,6 +86,16 @@ TokTiktokenComparison >> readEncoding: aCase [
 		             specialTokens: (aCase at: 'special')
 ]
 
+{ #category : 'running' }
+TokTiktokenComparison >> readTokenizer [
+	"Read the encoding as the first answer of tiktoken says, and answer its tokenizer."
+
+	self linesOf: self class newVersion do: [ :case |
+			self readEncoding: case.
+			^ tokenizer ].
+	^ TokFileError signal: 'tiktoken gives no answer for ' , name
+]
+
 { #category : 'private' }
 TokTiktokenComparison >> reasonOf: aKey in: aCase expected: anAnswer [
 	"There is one version of tiktoken, and it is right."
