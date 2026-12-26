@@ -1,7 +1,7 @@
 "
 I am a case of the training comparison for BPE and WordPiece. I give the words to the trainer in the order in which the reference saw them: this order decides the numbers of the tokens with a prefix or a suffix, and so the order of equal pairs.
 
-With a prefix or a suffix, the reference also has shuffled runs, whose words came in a random order as in the Python library. I give each of them its own order and need its answer. Then I train in the order in which the Pharo library first saw the words, and compare what no order changes: the tokens that are not merges, and the merges before the first tie, which every run must begin with.
+With a prefix or a suffix, the reference also has shuffled runs, whose words came in a random order as in the Python library. I give each of them its own order and need its answer. Then I train in the order in which the Pharo library first saw the words, and compare what no order changes with each run that keeps the same characters: the tokens that are not merges, and the merges before the first tie, which such a run must begin with.
 
 	(TokTrainingCase json: aDictionary runs: theRunsOfTheReference) runOn: theTextsOfTheCorpus
 "
@@ -66,18 +66,20 @@ TokBPETrainingCase >> compareAlphabet: own with: reference counts: characterCoun
 
 { #category : 'comparing' }
 TokBPETrainingCase >> compareOwnOrderWith: words [
-	"Train in the order in which the Pharo library first saw the words, and compare what no order of the words changes: the tokens that are not merges, as a set, and the merges before the first tie, with every run of the reference."
+	"Train in the order in which the Pharo library first saw the words, and compare what no order of the words changes, with each run that keeps the same characters: the tokens that are not merges, as a set, and the merges before the first tie. With limit_alphabet, the runs can keep other characters of equal counts, and then other pairs can be the most frequent."
 
-	| training own firsts |
+	| training alphabet same own firsts |
 	training := TokTieWatchingBPETraining trainer: self trainer counts: words.
-	training alphabet asArray = self alphabetOfReference asArray ifFalse: [
-			notes add: 'the reference keeps other characters of equal counts: not trained in the order of the Pharo library'.
+	alphabet := training alphabet asArray.
+	same := runs , self shuffled select: [ :each | (self alphabetOf: each) asArray = alphabet ].
+	same ifEmpty: [
+			notes add: 'no run of the reference keeps the characters of the Pharo library: not trained in its order'.
 			^ self ].
 	own := training run.
-	firsts := (runs first at: 'vocab') allButLast: (runs first at: 'merges') size.
+	firsts := (same first at: 'vocab') allButLast: (same first at: 'merges') size.
 	(own first allButLast: own last size) asSet = (firsts collect: [ :each | each first ] as: Set) ifFalse: [
 		problems add: 'in its own order, the Pharo library gives other tokens than the merges' ].
-	self compareUntiedMerges: (own last asArray first: training untied)
+	self compareUntiedMerges: (own last asArray first: training untied) with: same
 ]
 
 { #category : 'comparing' }
@@ -97,19 +99,20 @@ TokBPETrainingCase >> compareShuffledWith: words [
 ]
 
 { #category : 'comparing' }
-TokBPETrainingCase >> compareUntiedMerges: merges [
-	"Every run of the reference must begin with the merges that come before the first tie."
+TokBPETrainingCase >> compareUntiedMerges: merges with: someRuns [
+	"Each of someRuns, which keep the characters of the Pharo library, must begin with the merges that come before the first tie."
 
-	runs , self shuffled do: [ :each |
+	someRuns do: [ :each |
 			self
 				compare: merges
 				with: ((each at: 'merges') first: (merges size min: (each at: 'merges') size))
 				named: 'merges before the first tie, in the order of the Pharo library' ].
 	notes add:
-		('in its own order, the Pharo library gives the first {1} merges of {2}, before two pairs have the same count, as all {3} runs of the reference'
+		('in its own order, the Pharo library gives the first {1} merges of {2}, before two pairs have the same count, as the {3} runs of the reference of {4} that keep the same characters'
 			 format: {
 					 merges size.
-					 (runs first at: 'merges') size.
+					 (someRuns first at: 'merges') size.
+					 someRuns size.
 					 (runs size + self shuffled size) })
 ]
 

@@ -64,8 +64,10 @@ times with random seeds, as in the Python library, to show that the answer chang
 library must give the answer of each run in the order of its words. In the order in which
 it first saw the words, it must give what no order changes: the same tokens that are not
 merges, and the merges before the first tie, when two pairs have the same count. Each of
-these merges is the only pair of the largest count, so every run of the reference must
-begin with them. What the runs only happen to agree on is not compared: nine runs can
+these merges is the only pair of the largest count, so every run of the reference that
+keeps the same characters must begin with them. With `limit_alphabet`, runs that keep
+other characters of equal counts can have other pairs of the largest count, and are not
+compared so. What the runs only happen to agree on is not compared either: nine runs can
 agree on a tie by chance.
 
 ## Run it
