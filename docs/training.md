@@ -1,9 +1,10 @@
 # Training
 
 A trainer makes the vocabulary of a tokenizer from your own texts. The four trainers
-of `tokenizers` 1.0.1 are here: WordLevel, BPE, WordPiece and Unigram. They give the
-same tokens, in the same order, as the Python library; see
-[Comparison with Python](comparison.md) for how this is checked.
+of `tokenizers` 1.0.1 are here: WordLevel, BPE, WordPiece and Unigram. Given the same
+words in the same order, they give the same tokens and merges as the Python library; see
+[Comparison with Python](comparison.md) for how this is checked, and
+[below](#what-is-different-from-the-python-library) for what changes with the order.
 
 The trainers are in the package `Tokenizers-Training`, in the groups `default` and
 `Training` of the baseline. Encoding does not need them, so the group `Core` loads
@@ -157,6 +158,13 @@ trainer progress stop.
 
 - The texts of a training are read in the order given, by one process. The Python
   library reads them with several threads; its result does not depend on them.
+- With a prefix or a suffix, which WordPiece always adds, BPE and WordPiece number the
+  tokens that carry them in the order of the words, and so decide between pairs seen as
+  often. The Python library takes the words in the order of a hash map with random seeds,
+  so its tokens, their numbers and the order of the merges change from one run to the
+  next: on 23 such trainings of the comparison, six runs gave six answers for 21 of them.
+  This library takes the words in the order in which it first saw them, and gives each
+  time the answer that the Python library gives for that order.
 - When `limitAlphabet:` drops characters seen as often as characters it keeps, the
   Python library chooses among them in the order of a hash map, which changes from one
   run to the next. This library drops those of the lowest code points first.

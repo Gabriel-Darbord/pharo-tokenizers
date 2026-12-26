@@ -1,5 +1,5 @@
 "
-I am one case of the training comparison: a trainer with its options, a corpus, and a pipeline that counts the words. comparison/training.py writes me with the words that tokenizers 0.23.2 counts, and comparison/train/ adds what the trainers of tokenizers 1.0.1 answer, in several runs.
+I am one case of the training comparison: a trainer with its options, a corpus, and a pipeline that counts the words. comparison/training.py writes me with the words that tokenizers 0.23.2 counts, and comparison/train/ adds what the trainers of tokenizers 1.0.1 answer, in several runs. A case of BPE or WordPiece with a prefix or a suffix also has shuffled runs, whose words came in a random order, as in the Python library.
 
 I count the words again with the Pharo library, check that they are the same, train on them, and compare the result with the first run of the reference. When the runs of the reference do not agree, I compare only what they agree on. My subclasses know each kind of trainer.
 
@@ -18,7 +18,8 @@ Class {
 		'counts',
 		'result',
 		'problems',
-		'notes'
+		'notes',
+		'shuffled'
 	],
 	#category : 'Tokenizers-Comparison',
 	#package : 'Tokenizers-Comparison'
@@ -233,6 +234,19 @@ TokTrainingCase >> setJSON: aDictionary runs: anArray [
 	runs := anArray.
 	problems := OrderedCollection new.
 	notes := OrderedCollection new
+]
+
+{ #category : 'accessing' }
+TokTrainingCase >> shuffled [
+	"The runs of the reference whose words came in a random order, as in the Python library. Only BPE and WordPiece with a prefix or a suffix have them."
+
+	^ shuffled ifNil: [ #(  ) ]
+]
+
+{ #category : 'initialization' }
+TokTrainingCase >> shuffled: anArray [
+
+	shuffled := anArray
 ]
 
 { #category : 'accessing' }

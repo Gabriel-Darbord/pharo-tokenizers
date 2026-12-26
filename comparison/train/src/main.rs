@@ -10,6 +10,11 @@
 //! The words of BPE and WordPiece are in a map whose hash has fixed seeds, so that the Pharo
 //! library can see them in the same order. The trainers also make maps of their own, whose hash
 //! is random: each case runs several times, to show what changes from one run to the next.
+//!
+//! With a prefix or a suffix, which WordPiece always has, the trainer numbers the tokens that
+//! carry them in the order of the words, which is the order of the map: the numbers, and so the
+//! order of equal pairs, change with the seeds. Such a case also gives "shuffled" runs, whose
+//! map has random seeds as in the Python library, to show that change.
 //! Unigram gets the words in the order of the case. Run it with RAYON_NUM_THREADS=1, so that its
 //! sums are made in this order.
 //!
@@ -26,6 +31,7 @@ use tk_encode::vocab::AddedToken;
 use tk_train::{BpeTrainer, Trainer, UnigramTrainer, WordLevelTrainer};
 
 const RUNS: usize = 3;
+const SHUFFLED_RUNS: usize = 6;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -37,8 +43,12 @@ fn main() {
             continue;
         }
         let case: Value = serde_json::from_str(&line).unwrap();
-        let runs: Vec<Value> = (0..RUNS).map(|_| guarded_run(&case)).collect();
-        let answer = json!({ "name": case["name"], "runs": runs });
+        let runs: Vec<Value> = (0..RUNS).map(|_| guarded_run(&case, false)).collect();
+        let mut answer = json!({ "name": case["name"], "runs": runs });
+        if has_affix(&case) {
+            let shuffled: Vec<Value> = (0..SHUFFLED_RUNS).map(|_| guarded_run(&case, true)).collect();
+            answer["shuffled"] = json!(shuffled);
+        }
         writeln!(out, "{answer}").unwrap();
     }
 }
@@ -66,9 +76,19 @@ fn alphabet(options: &Value) -> HashSet<char> {
         .unwrap_or_default()
 }
 
-fn guarded_run(case: &Value) -> Value {
+/// Whether the trainer adds a prefix or a suffix to the tokens of characters.
+fn has_affix(case: &Value) -> bool {
+    let options = &case["options"];
+    match case["trainer"].as_str().unwrap() {
+        "wordpiece" => true,
+        "bpe" => options["continuing_subword_prefix"].is_string() || options["end_of_word_suffix"].is_string(),
+        _ => false,
+    }
+}
+
+fn guarded_run(case: &Value, shuffled: bool) -> Value {
     std::panic::set_hook(Box::new(|_| {}));
-    let answer = std::panic::catch_unwind(|| run(case));
+    let answer = std::panic::catch_unwind(|| run(case, shuffled));
     let _ = std::panic::take_hook();
     answer.unwrap_or_else(|payload| {
         let message = payload
@@ -80,18 +100,19 @@ fn guarded_run(case: &Value) -> Value {
     })
 }
 
-fn run(case: &Value) -> Value {
+fn run(case: &Value, shuffled: bool) -> Value {
     let options = &case["options"];
     match case["trainer"].as_str().unwrap() {
-        "bpe" => bpe(case, options, None),
-        "wordpiece" => bpe(case, options, Some("##")),
+        "bpe" => bpe(case, options, None, shuffled),
+        "wordpiece" => bpe(case, options, Some("##"), shuffled),
         "wordlevel" => wordlevel(case, options),
         "unigram" => unigram(case, options),
         other => panic!("unknown trainer {other}"),
     }
 }
 
-fn bpe(case: &Value, options: &Value, wordpiece_prefix: Option<&str>) -> Value {
+/// A run of BPE. The words go in a map with fixed seeds, or with random ones when shuffled.
+fn bpe(case: &Value, options: &Value, wordpiece_prefix: Option<&str>, shuffled: bool) -> Value {
     let mut builder = BpeTrainer::builder()
         .show_progress(false)
         .special_tokens(special_tokens(options))
@@ -116,7 +137,7 @@ fn bpe(case: &Value, options: &Value, wordpiece_prefix: Option<&str>) -> Value {
     }
     let trainer = builder.build();
     let mut map: HashMap<CompactString, u64, RandomState> =
-        HashMap::with_hasher(RandomState::with_seeds(1, 2, 3, 4));
+        HashMap::with_hasher(if shuffled { RandomState::new() } else { RandomState::with_seeds(1, 2, 3, 4) });
     for (word, count) in words(case) {
         *map.entry(CompactString::from(word)).or_default() += count;
     }

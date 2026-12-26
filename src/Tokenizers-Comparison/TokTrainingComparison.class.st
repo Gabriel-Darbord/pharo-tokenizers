@@ -48,21 +48,30 @@ TokTrainingComparison class >> runFolder: aFileReferenceOrString [
 
 { #category : 'accessing' }
 TokTrainingComparison >> answers [
-	"What the reference answers for each case, in each run."
+	"What the reference answers for each case: its runs, and its shuffled runs when it has them."
 
 	^ answers ifNil: [
 			  answers := Dictionary new.
-			  self linesOf: folder / 'training' / 'answers.jsonl' do: [ :each | answers at: (each at: 'name') put: (each at: 'runs') ].
+			  self linesOf: folder / 'training' / 'answers.jsonl' do: [ :each | answers at: (each at: 'name') put: each ].
 			  answers ]
+]
+
+{ #category : 'accessing' }
+TokTrainingComparison >> caseFor: aDictionary [
+	"The case of a line of cases.jsonl, with what the reference answers."
+
+	| answer |
+	answer := self answers at: (aDictionary at: 'name').
+	^ (TokTrainingCase json: aDictionary runs: (answer at: 'runs'))
+		  shuffled: (answer at: 'shuffled' ifAbsent: [ #(  ) ]);
+		  yourself
 ]
 
 { #category : 'accessing' }
 TokTrainingComparison >> caseSuchThat: aBlock [
 	"The first case whose JSON aBlock accepts, not run yet."
 
-	self
-		linesOf: folder / 'training' / 'cases.jsonl'
-		do: [ :json | (aBlock value: json) ifTrue: [ ^ TokTrainingCase json: json runs: (self answers at: (json at: 'name')) ] ].
+	self linesOf: folder / 'training' / 'cases.jsonl' do: [ :json | (aBlock value: json) ifTrue: [ ^ self caseFor: json ] ].
 	^ nil
 ]
 
@@ -130,7 +139,7 @@ TokTrainingComparison >> run [
 TokTrainingComparison >> runCase: aDictionary [
 
 	| case |
-	case := TokTrainingCase json: aDictionary runs: (self answers at: (aDictionary at: 'name')).
+	case := self caseFor: aDictionary.
 	cases add: case.
 	[ case runOn: (self corpus: case corpus) ]
 		on: Error

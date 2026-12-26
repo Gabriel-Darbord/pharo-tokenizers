@@ -25,7 +25,8 @@
 - Write the floats of a training that no spelling of 17 digits gives back with 18 or
   19 digits, so that both versions of the Python library read them exactly.
 - Compare 89 trainings with the trainers of `tokenizers` 1.0.1, and read the trained
-  files with both versions of the Python library.
+  files with both versions of the Python library. With a prefix or a suffix, compare
+  also with runs whose words come in a random order, as in the Python library.
 - Decode numbers into text, all at once or one by one with a stream.
 - Count the tokens of a text without building an encoding.
 - Read `.tiktoken` vocabularies with the patterns of OpenAI or another one.

@@ -58,6 +58,14 @@ The trainers of 1.0.1 have no Python binding. A small Rust program,
 training, with one thread, three times. The words of BPE and WordPiece go in a map whose
 hash has fixed seeds, and this library takes them in the order of that map.
 
+With a prefix or a suffix, this order decides the numbers of the tokens that carry them,
+and so which of two pairs seen as often is merged first. Such a training also runs six
+times with random seeds, as in the Python library, to show that the answer changes. This
+library must give the answer of each run in the order of its words. In the order in which
+it first saw the words, it must give what all the runs agree on: as many tokens and
+merges, the same tokens that are not merges, and the merges before the first one where
+the runs differ.
+
 ## Run it
 
 The script fetches the files, each at a fixed revision, and writes what Python
@@ -179,6 +187,13 @@ The report gives these trainings a note, and compares what does not change:
   lack, scores that grow by a small step. 1.0.1 gives them in the order of a hash set.
   Pieces whose scores differ by less than one part in a million can also come in any
   order. The comparison checks these pieces as a set.
+- With a prefix or a suffix, the numbers of BPE and WordPiece, and the order of equal
+  pairs, follow the order of the words, which 1.0.1 takes from a hash map with random
+  seeds. Of the 23 trainings with a prefix or a suffix, 21 gave six answers in six such
+  runs. In 14 of them the merges also come in another order, from the 8th to the 117th
+  merge on, and in 13 the tokens are not the same. The seeds are random, so another
+  comparison finds numbers near these. The comparison checks each run in its own order,
+  and in the order of this library what the runs agree on.
 - On a corpus without words, the Unigram trainer of 1.0.1 stops with a panic: `index out
   of bounds`. This library answers a model without pieces.
 
