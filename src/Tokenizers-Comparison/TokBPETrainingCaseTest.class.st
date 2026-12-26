@@ -39,6 +39,23 @@ TokBPETrainingCaseTest >> newCase [
 ]
 
 { #category : 'tests' }
+TokBPETrainingCaseTest >> testFirstTie [
+	"ab is the only pair seen 5 times. Then cd and ef are both seen 3 times: the order of the words decides which comes first."
+
+	| training |
+	training := TokTieWatchingBPETraining
+		            trainer: (TokBPETrainer new
+				             vocabularySize: 100;
+				             yourself)
+		            counts: (OrderedDictionary newFrom: {
+					             ('ab' -> 5).
+					             ('ef' -> 3).
+					             ('cd' -> 3) }).
+	self assert: training run last asArray equals: #( #( 'a' 'b' ) #( 'c' 'd' ) #( 'e' 'f' ) ).
+	self assert: training untied equals: 1
+]
+
+{ #category : 'tests' }
 TokBPETrainingCaseTest >> testPlantedFaultInTheOrderOfEqualPairs [
 	"A training that merges the larger of two equal pairs first differs from every run."
 
@@ -47,13 +64,12 @@ TokBPETrainingCaseTest >> testPlantedFaultInTheOrderOfEqualPairs [
 	case trainingClass: TokPlantedTieBPETraining.
 	case runOn: self texts.
 	self deny: case isRight.
-	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'of shuffled run 6' ]).
-	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'merges in the order of the Pharo library' ])
+	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'of shuffled run 6' ])
 ]
 
 { #category : 'tests' }
 TokBPETrainingCaseTest >> testSameAsEachRun [
-	"The Pharo library gives the answer of each run in the order of its words, and in its own order what all runs agree on."
+	"The Pharo library gives the answer of each run in the order of its words, and in its own order the merges before the first tie."
 
 	| case |
 	case := self newCase.
@@ -63,7 +79,7 @@ TokBPETrainingCaseTest >> testSameAsEachRun [
 		assertCollection: case notes asArray
 		hasSameElements:
 			#( 'with random seeds, as in the Python library, the 6 shuffled runs of the reference give 4 answers: the Pharo library gives each in the order of its run'
-			   'in its own order, the Pharo library gives the first 4 merges of 11, before the first one where the 9 runs of the reference differ' )
+			   'in its own order, the Pharo library gives the first 1 merges of 11, before two pairs have the same count, as all 9 runs of the reference' )
 ]
 
 { #category : 'tests' }

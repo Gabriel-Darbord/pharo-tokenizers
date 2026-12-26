@@ -62,9 +62,11 @@ With a prefix or a suffix, this order decides the numbers of the tokens that car
 and so which of two pairs seen as often is merged first. Such a training also runs six
 times with random seeds, as in the Python library, to show that the answer changes. This
 library must give the answer of each run in the order of its words. In the order in which
-it first saw the words, it must give what all the runs agree on: as many tokens and
-merges, the same tokens that are not merges, and the merges before the first one where
-the runs differ.
+it first saw the words, it must give what no order changes: the same tokens that are not
+merges, and the merges before the first tie, when two pairs have the same count. Each of
+these merges is the only pair of the largest count, so every run of the reference must
+begin with them. What the runs only happen to agree on is not compared: nine runs can
+agree on a tie by chance.
 
 ## Run it
 
@@ -193,7 +195,7 @@ The report gives these trainings a note, and compares what does not change:
   runs. In 14 of them the merges also come in another order, from the 8th to the 117th
   merge on, and in 13 the tokens are not the same. The seeds are random, so another
   comparison finds numbers near these. The comparison checks each run in its own order,
-  and in the order of this library what the runs agree on.
+  and in the order of this library the merges before the first tie.
 - On a corpus without words, the Unigram trainer of 1.0.1 stops with a panic: `index out
   of bounds`. This library answers a model without pieces.
 

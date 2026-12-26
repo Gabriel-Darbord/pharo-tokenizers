@@ -1,7 +1,7 @@
 "
 I am a case of the training comparison for BPE and WordPiece. I give the words to the trainer in the order in which the reference saw them: this order decides the numbers of the tokens with a prefix or a suffix, and so the order of equal pairs.
 
-With a prefix or a suffix, the reference also has shuffled runs, whose words came in a random order as in the Python library. I give each of them its own order and need its answer. Then I train in the order in which the Pharo library first saw the words, and compare what all the runs agree on.
+With a prefix or a suffix, the reference also has shuffled runs, whose words came in a random order as in the Python library. I give each of them its own order and need its answer. Then I train in the order in which the Pharo library first saw the words, and compare what no order changes: the tokens that are not merges, and the merges before the first tie, which every run must begin with.
 
 	(TokTrainingCase json: aDictionary runs: theRunsOfTheReference) runOn: theTextsOfTheCorpus
 "
@@ -52,28 +52,6 @@ TokBPETrainingCase >> compare: aResult with: aRun in: aString [
 ]
 
 { #category : 'comparing' }
-TokBPETrainingCase >> compareAgreedMerges: merges [
-	"Compare the merges of the training in the order of the Pharo library with those before the first one where the runs of the reference differ."
-
-	| all reference agreed |
-	all := runs , self shuffled.
-	reference := runs first at: 'merges'.
-	agreed := (1 to: (all inject: merges size into: [ :size :each | size min: (each at: 'merges') size ]))
-		          detect: [ :i | all anySatisfy: [ :each | ((each at: 'merges') at: i) ~= (reference at: i) ] ]
-		          ifNone: [ reference size + 1 ].
-	self
-		compare: (merges first: (agreed - 1 min: merges size))
-		with: (reference first: agreed - 1)
-		named: 'merges in the order of the Pharo library'.
-	notes add:
-		('in its own order, the Pharo library gives the first {1} merges of {2}, before the first one where the {3} runs of the reference differ'
-			 format: {
-					 (agreed - 1).
-					 reference size.
-					 all size })
-]
-
-{ #category : 'comparing' }
 TokBPETrainingCase >> compareAlphabet: own with: reference counts: characterCounts [
 	"The alphabet of the Pharo library must differ from that of the reference only by characters of one same count."
 
@@ -88,20 +66,18 @@ TokBPETrainingCase >> compareAlphabet: own with: reference counts: characterCoun
 
 { #category : 'comparing' }
 TokBPETrainingCase >> compareOwnOrderWith: words [
-	"Train in the order in which the Pharo library first saw the words, and compare what all the runs of the reference agree on: the number of tokens and of merges, the tokens that are not merges, as a set, and the merges before the first one where the runs differ."
+	"Train in the order in which the Pharo library first saw the words, and compare what no order of the words changes: the tokens that are not merges, as a set, and the merges before the first tie, with every run of the reference."
 
 	| training own firsts |
-	training := self trainingClass trainer: self trainer counts: words.
+	training := TokTieWatchingBPETraining trainer: self trainer counts: words.
 	training alphabet asArray = self alphabetOfReference asArray ifFalse: [
 			notes add: 'the reference keeps other characters of equal counts: not trained in the order of the Pharo library'.
 			^ self ].
 	own := training run.
-	self compareSize: own first asArray named: 'vocab'.
-	self compareSize: own last asArray named: 'merges'.
 	firsts := (runs first at: 'vocab') allButLast: (runs first at: 'merges') size.
 	(own first allButLast: own last size) asSet = (firsts collect: [ :each | each first ] as: Set) ifFalse: [
 		problems add: 'in its own order, the Pharo library gives other tokens than the merges' ].
-	self compareAgreedMerges: own last asArray
+	self compareUntiedMerges: (own last asArray first: training untied)
 ]
 
 { #category : 'comparing' }
@@ -121,16 +97,20 @@ TokBPETrainingCase >> compareShuffledWith: words [
 ]
 
 { #category : 'comparing' }
-TokBPETrainingCase >> compareSize: aCollection named: aKey [
-	"When all the runs give as many elements under aKey, the training in the order of the Pharo library must too."
+TokBPETrainingCase >> compareUntiedMerges: merges [
+	"Every run of the reference must begin with the merges that come before the first tie."
 
-	| sizes |
-	sizes := runs , self shuffled collect: [ :each | (each at: aKey) size ] as: Set.
-	(sizes size = 1 and: [ sizes anyOne ~= aCollection size ]) ifTrue: [
-			problems add: ('in its own order, the Pharo library gives {1} {2}, and all runs of the reference {3}' format: {
-						 aCollection size.
-						 aKey.
-						 sizes anyOne }) ]
+	runs , self shuffled do: [ :each |
+			self
+				compare: merges
+				with: ((each at: 'merges') first: (merges size min: (each at: 'merges') size))
+				named: 'merges before the first tie, in the order of the Pharo library' ].
+	notes add:
+		('in its own order, the Pharo library gives the first {1} merges of {2}, before two pairs have the same count, as all {3} runs of the reference'
+			 format: {
+					 merges size.
+					 (runs first at: 'merges') size.
+					 (runs size + self shuffled size) })
 ]
 
 { #category : 'comparing' }
