@@ -29,13 +29,67 @@ TokBPETrainingCaseTest >> caseLine [
 ]
 
 { #category : 'accessing' }
-TokBPETrainingCaseTest >> newCase [
+TokBPETrainingCaseTest >> caseOf: aCaseLine answer: anAnswerLine [
+	"A case of a line of cases.jsonl, with what comparison/train/ answered."
 
 	| answer |
-	answer := self answer.
-	^ (TokTrainingCase json: (TokJSONReader on: self caseLine utf8Encoded) read runs: (answer at: 'runs'))
+	answer := (TokJSONReader on: anAnswerLine utf8Encoded) read.
+	^ (TokTrainingCase json: (TokJSONReader on: aCaseLine utf8Encoded) read runs: (answer at: 'runs'))
 		  shuffled: (answer at: 'shuffled');
 		  yourself
+]
+
+{ #category : 'accessing' }
+TokBPETrainingCaseTest >> limitAnswerLine [
+	"What comparison/train/ answered for limitCaseLine: five runs keep y, and four keep x."
+
+	^ '{"name":"limit-wordpiece","runs":[{"merges":[["a","##b"],["c","##d"],["c","##y"],["cy","##d"]],"order":["cyd","axb","ab","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["y",5],["##y",6],["##d",7],["##b",8],["ab",9],["cd",10],["cy",11],["cyd",12]]},{"merges":[["c","##d"],["a","##b"],["a","##x"],["ax","##b"]],"order":["cyd","axb","ab","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["x",5],["##d",6],["##x",7],["##b",8],["cd",9],["ab",10],["ax",11],["axb",12]]},{"merges":[["a","##b"],["c","##d"],["c","##y"],["cy","##d"]],"order":["cyd","axb","ab","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["y",5],["##y",6],["##d",7],["##b",8],["ab",9],["cd",10],["cy",11],["cyd",12]]}],"shuffled":[{"merges":[["a","##b"],["c","##d"],["c","##y"],["cy","##d"]],"order":["axb","cd","ab","cyd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["y",5],["##b",6],["##d",7],["##y",8],["ab",9],["cd",10],["cy",11],["cyd",12]]},{"merges":[["c","##d"],["a","##b"],["a","##x"],["ax","##b"]],"order":["ab","axb","cyd","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["x",5],["##b",6],["##x",7],["##d",8],["cd",9],["ab",10],["ax",11],["axb",12]]},{"merges":[["a","##b"],["c","##d"],["c","##y"],["cy","##d"]],"order":["ab","cyd","axb","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["y",5],["##b",6],["##y",7],["##d",8],["ab",9],["cd",10],["cy",11],["cyd",12]]},{"merges":[["a","##b"],["c","##d"],["c","##y"],["cy","##d"]],"order":["cyd","axb","ab","cd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["y",5],["##y",6],["##d",7],["##b",8],["ab",9],["cd",10],["cy",11],["cyd",12]]},{"merges":[["c","##d"],["a","##b"],["a","##x"],["ax","##b"]],"order":["ab","axb","cd","cyd"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["x",5],["##b",6],["##x",7],["##d",8],["cd",9],["ab",10],["ax",11],["axb",12]]},{"merges":[["c","##d"],["a","##b"],["a","##x"],["ax","##b"]],"order":["cd","cyd","ab","axb"],"vocab":[["[UNK]",0],["a",1],["b",2],["c",3],["d",4],["x",5],["##d",6],["##b",7],["##x",8],["cd",9],["ab",10],["ax",11],["axb",12]]}]}'
+]
+
+{ #category : 'accessing' }
+TokBPETrainingCaseTest >> limitCaseLine [
+	"WordPiece that keeps 5 characters of 6: x and y are both seen once, and the reference keeps either."
+
+	^ '{"name":"limit-wordpiece","trainer":"wordpiece","pipeline":"whitespace","corpus":"limit","options":{"vocab_size":20,"limit_alphabet":5,"special_tokens":["[UNK]"]},"words":[["ab",3],["cd",3],["axb",1],["cyd",1]]}'
+]
+
+{ #category : 'accessing' }
+TokBPETrainingCaseTest >> newCase [
+
+	^ self caseOf: self caseLine answer: self answerLine
+]
+
+{ #category : 'tests' }
+TokBPETrainingCaseTest >> testFirstTie [
+	"ab is the only pair seen 5 times. Then cd and ef are both seen 3 times: the order of the words decides which comes first."
+
+	| training |
+	training := TokTieWatchingBPETraining
+		            trainer: (TokBPETrainer new
+				             vocabularySize: 100;
+				             yourself)
+		            counts: (OrderedDictionary newFrom: {
+					             ('ab' -> 5).
+					             ('ef' -> 3).
+					             ('cd' -> 3) }).
+	self assert: training run last asArray equals: #( #( 'a' 'b' ) #( 'c' 'd' ) #( 'e' 'f' ) ).
+	self assert: training untied equals: 1
+]
+
+{ #category : 'tests' }
+TokBPETrainingCaseTest >> testOwnOrderWithTheRunsOfTheSameAlphabet [
+	"Runs that keep x merge c ##d first, as cyd becomes c ##d; runs that keep y, as the Pharo library, merge a ##b first. The order of the Pharo library is compared with the runs that keep y only."
+
+	| case |
+	case := self caseOf: self limitCaseLine answer: self limitAnswerLine.
+	case runOn: #( 'ab ab ab' 'cd cd cd' 'axb cyd' ).
+	self assertEmpty: case problems.
+	self
+		assertCollection: case notes asArray
+		hasSameElements: #( 'the 3 runs of the reference give other answers: compared with the first one'
+			   'the reference keeps other characters of equal counts: trained with its alphabet'
+			   'with random seeds, as in the Python library, the 6 shuffled runs of the reference give 5 answers: the Pharo library gives each in the order of its run'
+			   'in its own order, the Pharo library gives the first 2 merges of 4, before two pairs have the same count, as the 5 runs of the reference of 9 that keep the same characters' )
 ]
 
 { #category : 'tests' }
@@ -47,13 +101,12 @@ TokBPETrainingCaseTest >> testPlantedFaultInTheOrderOfEqualPairs [
 	case trainingClass: TokPlantedTieBPETraining.
 	case runOn: self texts.
 	self deny: case isRight.
-	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'of shuffled run 6' ]).
-	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'merges in the order of the Pharo library' ])
+	self assert: (case problems anySatisfy: [ :each | each includesSubstring: 'of shuffled run 6' ])
 ]
 
 { #category : 'tests' }
 TokBPETrainingCaseTest >> testSameAsEachRun [
-	"The Pharo library gives the answer of each run in the order of its words, and in its own order what all runs agree on."
+	"The Pharo library gives the answer of each run in the order of its words, and in its own order the merges before the first tie."
 
 	| case |
 	case := self newCase.
@@ -63,7 +116,7 @@ TokBPETrainingCaseTest >> testSameAsEachRun [
 		assertCollection: case notes asArray
 		hasSameElements:
 			#( 'with random seeds, as in the Python library, the 6 shuffled runs of the reference give 4 answers: the Pharo library gives each in the order of its run'
-			   'in its own order, the Pharo library gives the first 4 merges of 11, before the first one where the 9 runs of the reference differ' )
+			   'in its own order, the Pharo library gives the first 1 merges of 11, before two pairs have the same count, as the 9 runs of the reference of 9 that keep the same characters' )
 ]
 
 { #category : 'tests' }
